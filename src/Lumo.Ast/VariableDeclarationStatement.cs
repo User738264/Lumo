@@ -3,7 +3,7 @@ using Lumo.Lexing;
 namespace Lumo.Ast;
 
 /// <summary>Объявление локальной переменной с обязательным начальным значением.</summary>
-public sealed class VariableDeclarationStatement : Statement
+public sealed class VariableDeclarationStatement : Statement, IVariableDeclaration
 {
     public VariableDeclarationStatement(string name, Expression initializer, SourcePosition position)
         : base(position)

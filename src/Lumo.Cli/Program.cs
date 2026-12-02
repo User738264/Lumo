@@ -1,6 +1,7 @@
 using Lumo.Execution;
 using Lumo.Lexing;
 using Lumo.Parsing;
+using Lumo.Semantics;
 
 namespace Lumo.Cli;
 
@@ -25,7 +26,7 @@ public static class Program
             return 0;
         }
         catch (Exception exception) when (exception is LexicalErrorException or CompilationException
-            or RuntimeErrorException or IOException or UnauthorizedAccessException or ArgumentException)
+            or SemanticException or RuntimeErrorException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             error.WriteLine(exception.Message);
             return 1;

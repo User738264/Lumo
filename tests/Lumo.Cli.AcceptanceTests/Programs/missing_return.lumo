@@ -1,0 +1,9 @@
+// Ошибка семантики: в функции с результатом нет return.
+
+func square(x: int) -> int {
+    var result: int = x * x;
+}
+
+func main() {
+    print_int(square(read_int()));
+}

@@ -13,6 +13,9 @@ public sealed class VariableExpression : Expression
 
     public string Name { get; }
 
+    /// <summary>Объявление, к которому привязано имя. Вычисляется семантическим анализом, до него равно null.</summary>
+    public IVariableDeclaration? Target { get; set; }
+
     public override void Accept(IAstVisitor visitor)
     {
         visitor.Visit(this);

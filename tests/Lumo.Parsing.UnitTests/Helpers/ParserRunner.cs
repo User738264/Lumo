@@ -25,13 +25,9 @@ public static class ParserRunner
         return AstPrinter.Print(statement.Expression);
     }
 
-    // Проверяет разбор и семантический анализ, возвращая ошибку компиляции.
+    // Разбирает программу, которая содержит синтаксическую ошибку, и возвращает эту ошибку.
     public static CompilationException Error(string source)
     {
-        return Assert.Throws<CompilationException>(() =>
-        {
-            ProgramNode program = Parse(source);
-            new SemanticAnalyzer().Check(program);
-        });
+        return Assert.Throws<CompilationException>(() => Parse(source));
     }
 }

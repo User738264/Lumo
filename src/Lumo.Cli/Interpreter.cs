@@ -1,6 +1,7 @@
 using Lumo.Ast;
 using Lumo.Execution;
 using Lumo.Parsing;
+using Lumo.Semantics;
 
 namespace Lumo.Cli;
 
@@ -15,7 +16,7 @@ public static class Interpreter
     {
         Parser parser = new(source);
         ProgramNode program = parser.ParseProgram();
-        new SemanticAnalyzer().Check(program);
+        SemanticAnalyzer.Analyze(program);
         AstEvaluator evaluator = new(environment);
         evaluator.Execute(program);
     }

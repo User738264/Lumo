@@ -9,4 +9,7 @@ public abstract class Expression : AstNode
         : base(position)
     {
     }
+
+    /// <summary>Тип значения выражения. Вычисляется семантическим анализом, до него равен Unknown.</summary>
+    public DataType ResultType { get; set; }
 }

@@ -1,0 +1,10 @@
+// Ошибка семантики: параметр и локальная переменная находятся в одной области видимости.
+
+func rectangle_area(width: int, height: int) -> int {
+    var width: int = height;
+    return width * height;
+}
+
+func main() {
+    print_int(rectangle_area(2, 3));
+}

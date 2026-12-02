@@ -3,6 +3,7 @@
     <Project Path="src/Lumo.Ast/Lumo.Ast.csproj" />
     <Project Path="src/Lumo.Execution/Lumo.Execution.csproj" />
     <Project Path="src/Lumo.Parsing/Lumo.Parsing.csproj" />
+    <Project Path="src/Lumo.Semantics/Lumo.Semantics.csproj" />
     <Project Path="src/Lumo.Lexing/Lumo.Lexing.csproj" />
     <Project Path="src/Lumo.Cli/Lumo.Cli.csproj" />
   </Folder>
@@ -11,5 +12,6 @@
     <Project Path="tests/Lumo.Lexing.UnitTests/Lumo.Lexing.UnitTests.csproj" />
     <Project Path="tests/Lumo.Parsing.UnitTests/Lumo.Parsing.UnitTests.csproj" />
     <Project Path="tests/Lumo.Execution.UnitTests/Lumo.Execution.UnitTests.csproj" />
+    <Project Path="tests/Lumo.Semantics.UnitTests/Lumo.Semantics.UnitTests.csproj" />
   </Folder>
 </Solution>

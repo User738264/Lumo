@@ -2,7 +2,7 @@ using Lumo.Lexing;
 
 namespace Lumo.Parsing;
 
-/// <summary>Ошибка компиляции: синтаксическая ошибка либо нарушение правил языка до начала выполнения.</summary>
+/// <summary>Синтаксическая ошибка: исходный текст не соответствует грамматике языка.</summary>
 public sealed class CompilationException : Exception
 {
     public CompilationException()

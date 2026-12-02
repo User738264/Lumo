@@ -1,0 +1,7 @@
+// Ошибка семантики: имя radius_square нигде не объявлено (опечатка: объявлена radius_squared).
+
+func main() {
+    var radius: int = read_int();
+    var radius_squared: int = radius * radius;
+    print_int(3 * radius_square);
+}

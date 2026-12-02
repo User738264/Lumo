@@ -1,0 +1,9 @@
+// Ошибка семантики: встроенную функцию нельзя объявить заново.
+
+func main() {
+    print_int(max(1, 2));
+}
+
+func max(a: int, b: int) -> int {
+    return a;
+}
