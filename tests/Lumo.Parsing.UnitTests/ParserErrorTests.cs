@@ -55,6 +55,33 @@ public class ParserErrorTests
         };
     }
 
+    public static TheoryData<string, string, int> BranchingAndLoopErrors()
+    {
+        return new TheoryData<string, string, int>
+        {
+            // Сравнение неассоциативно: вторая операция в цепочке не принимается.
+            { "func main() { 1 < 2 < 3; }", "Строка 1, столбец 21: ожидается ';', получено '<'", 21 },
+            { "func main() { 1 == 2 == 3; }", "Строка 1, столбец 22: ожидается ';', получено '=='", 22 },
+
+            // Условие обязано быть в круглых скобках, а тело и ветка else — блоком.
+            { "func main() { if 1 < 2 { } }", "Строка 1, столбец 18: ожидается '(', получено '1'", 18 },
+            { "func main() { if (1 < 2) print_int(1); }", "Строка 1, столбец 26: ожидается '{', получено 'print_int'", 26 },
+            { "func main() { if (1 < 2) { } else print_int(1); }", "Строка 1, столбец 35: ожидается '{', получено 'print_int'", 35 },
+            { "func main() { while (1 < 2 { } }", "Строка 1, столбец 28: ожидается ')', получено '{'", 28 },
+
+            // Заголовок for состоит из трёх частей, разделённых точками с запятой.
+            { "func main() { for (var i: int = 0; i < 3) { } }", "Строка 1, столбец 41: ожидается ';', получено ')'", 41 },
+            { "func main() { for (var i: int = 0; i < 3; i = i + 1;) { } }", "Строка 1, столбец 52: ожидается ')', получено ';'", 52 },
+            { "func main() { for (;; var i: int = 0) { } }", "Строка 1, столбец 23: ожидается число, имя или выражение в скобках", 23 },
+            { "func main() { for (1 + 2 = 3;;) { } }", "Строка 1, столбец 26: слева от '=' ожидается имя переменной", 26 },
+
+            // После break и continue нужна точка с запятой; else без if — ошибка.
+            { "func main() { break }", "Строка 1, столбец 21: ожидается ';', получено '}'", 21 },
+            { "func main() { continue }", "Строка 1, столбец 24: ожидается ';', получено '}'", 24 },
+            { "func main() { else { } }", "Строка 1, столбец 15: ожидается число, имя или выражение в скобках", 15 },
+        };
+    }
+
     [Theory]
     [MemberData(nameof(StructureErrors))]
     public void Rejects_broken_program_structure(string source, string expectedMessage, int expectedColumn)
@@ -78,6 +105,16 @@ public class ParserErrorTests
     [Theory]
     [MemberData(nameof(FunctionAndStatementErrors))]
     public void Rejects_broken_function_declaration_and_statement(string source, string expectedMessage, int expectedColumn)
+    {
+        CompilationException error = ParserRunner.Error(source);
+
+        Assert.Equal(expectedMessage, error.Message);
+        Assert.Equal(new SourcePosition(1, expectedColumn), error.Position);
+    }
+
+    [Theory]
+    [MemberData(nameof(BranchingAndLoopErrors))]
+    public void Rejects_broken_branching_loop_and_comparison(string source, string expectedMessage, int expectedColumn)
     {
         CompilationException error = ParserRunner.Error(source);
 

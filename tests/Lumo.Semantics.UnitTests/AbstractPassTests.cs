@@ -42,6 +42,63 @@ public class AbstractPassTests
     }
 
     [Fact]
+    public void Visits_branching_and_loop_nodes_in_source_order_by_default()
+    {
+        const string source = "func main() { if (true) { } else { } while (false) { break; } for (var i: int = 0; i < 1; i = i + 1) { continue; } }";
+        ProgramNode program = SemanticRunner.Parse(source);
+        RecordingPass pass = new();
+
+        pass.Run(program);
+
+        string[] expected =
+        {
+            "ProgramNode",
+            "FunctionDeclaration",
+            "BlockStatement",
+            "IfStatement",
+            "BoolLiteralExpression",
+            "BlockStatement",
+            "BlockStatement",
+            "WhileStatement",
+            "BoolLiteralExpression",
+            "BlockStatement",
+            "BreakStatement",
+            "ForStatement",
+            "VariableDeclarationStatement",
+            "IntLiteralExpression",
+            "BinaryExpression",
+            "VariableExpression",
+            "IntLiteralExpression",
+            "AssignmentStatement",
+            "BinaryExpression",
+            "VariableExpression",
+            "IntLiteralExpression",
+            "BlockStatement",
+            "ContinueStatement",
+        };
+        Assert.Equal(expected, pass.Visited);
+    }
+
+    [Fact]
+    public void Visits_for_without_header_parts_without_failing()
+    {
+        ProgramNode program = SemanticRunner.Parse("func main() { for (;;) { } }");
+        RecordingPass pass = new();
+
+        pass.Run(program);
+
+        string[] expected =
+        {
+            "ProgramNode",
+            "FunctionDeclaration",
+            "BlockStatement",
+            "ForStatement",
+            "BlockStatement",
+        };
+        Assert.Equal(expected, pass.Visited);
+    }
+
+    [Fact]
     public void Visits_nothing_below_a_return_without_value()
     {
         ProgramNode program = SemanticRunner.Parse("func main() { return; }");

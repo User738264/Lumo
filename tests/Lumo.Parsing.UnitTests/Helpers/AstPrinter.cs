@@ -111,6 +111,54 @@ public sealed class AstPrinter : IAstVisitor
         _builder.Append(';');
     }
 
+    public void Visit(BoolLiteralExpression node)
+    {
+        _builder.Append(node.Value ? "true" : "false");
+    }
+
+    public void Visit(IfStatement node)
+    {
+        _builder.Append("if ");
+        node.Condition.Accept(this);
+        _builder.Append(' ');
+        node.ThenBranch.Accept(this);
+        if (node.ElseBranch != null)
+        {
+            _builder.Append(" else ");
+            node.ElseBranch.Accept(this);
+        }
+    }
+
+    public void Visit(WhileStatement node)
+    {
+        _builder.Append("while ");
+        node.Condition.Accept(this);
+        _builder.Append(' ');
+        node.Body.Accept(this);
+    }
+
+    public void Visit(ForStatement node)
+    {
+        _builder.Append("for (");
+        AppendHeaderStatement(node.Initializer);
+        _builder.Append("; ");
+        node.Condition?.Accept(this);
+        _builder.Append("; ");
+        AppendHeaderStatement(node.Step);
+        _builder.Append(") ");
+        node.Body.Accept(this);
+    }
+
+    public void Visit(BreakStatement node)
+    {
+        _builder.Append("break;");
+    }
+
+    public void Visit(ContinueStatement node)
+    {
+        _builder.Append("continue;");
+    }
+
     public void Visit(UnaryExpression node)
     {
         _builder.Append("(neg ");
@@ -139,6 +187,18 @@ public sealed class AstPrinter : IAstVisitor
         _builder.Append(')');
     }
 
+    // Печатает часть заголовка for без точки с запятой, которую добавляет сама инструкция.
+    private void AppendHeaderStatement(Statement? statement)
+    {
+        if (statement == null)
+        {
+            return;
+        }
+
+        statement.Accept(this);
+        _builder.Length--;
+    }
+
     // Возвращает знак бинарного оператора.
     private static string OperatorSymbol(BinaryOperator operation)
     {
@@ -149,6 +209,12 @@ public sealed class AstPrinter : IAstVisitor
             BinaryOperator.Multiply => "*",
             BinaryOperator.Divide => "/",
             BinaryOperator.Remainder => "%",
+            BinaryOperator.Equal => "==",
+            BinaryOperator.NotEqual => "!=",
+            BinaryOperator.Less => "<",
+            BinaryOperator.LessEqual => "<=",
+            BinaryOperator.Greater => ">",
+            BinaryOperator.GreaterEqual => ">=",
             _ => throw new InvalidOperationException("Неизвестный бинарный оператор"),
         };
     }

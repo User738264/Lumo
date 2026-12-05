@@ -1,0 +1,16 @@
+// N-е число Фибоначчи (F0 = 0, F1 = 1), вычисленное циклом for.
+func fibonacci(n: int) -> int {
+    var previous: int = 0;
+    var current: int = 1;
+    for (var i: int = 0; i < n; i = i + 1) {
+        var next: int = previous + current;
+        previous = current;
+        current = next;
+    }
+
+    return previous;
+}
+
+func main() {
+    print_int(fibonacci(read_int()));
+}

@@ -4,24 +4,37 @@ namespace Lumo.Semantics;
 
 /// <summary>
 /// Проход по возвратам: проверяет правила Ф7 и Ф8 — форму каждой инструкции return
-/// и наличие return в теле функции с результатом.
+/// и наличие возврата на каждом пути выполнения функции с результатом.
+/// Записывает в инструкции атрибут AlwaysReturns. Циклы возвратом не завершаются:
+/// тело цикла может не выполниться ни разу, а из цикла можно выйти через break.
 /// </summary>
 public sealed class ReturnPass : AbstractPass
 {
     private FunctionDeclaration? _function;
-    private bool _hasReturn;
 
     public override void Visit(FunctionDeclaration node)
     {
         _function = node;
-        _hasReturn = false;
         base.Visit(node);
 
-        // В языке нет ветвлений, поэтому return в любом месте тела (в том числе во вложенном блоке) выполняется всегда.
-        if (node.ReturnsValue && !_hasReturn)
+        if (node.ReturnsValue && !node.Body.AlwaysReturns)
         {
-            throw new SemanticException($"в функции '{node.Name}' нет возврата значения", node.NamePosition);
+            throw new SemanticException($"в функции '{node.Name}' не на всех путях есть возврат значения", node.NamePosition);
         }
+    }
+
+    // Блок завершается возвратом, если им завершается хотя бы одна его инструкция.
+    public override void Visit(BlockStatement node)
+    {
+        base.Visit(node);
+        node.AlwaysReturns = node.Statements.Any(statement => statement.AlwaysReturns);
+    }
+
+    // Ветвление завершается возвратом, если есть ветка else и обе ветки завершаются возвратом.
+    public override void Visit(IfStatement node)
+    {
+        base.Visit(node);
+        node.AlwaysReturns = node.ElseBranch is not null && node.ThenBranch.AlwaysReturns && node.ElseBranch.AlwaysReturns;
     }
 
     public override void Visit(ReturnStatement node)
@@ -37,6 +50,6 @@ public sealed class ReturnPass : AbstractPass
             throw new SemanticException($"функция {function.Name} не возвращает значение", node.Position);
         }
 
-        _hasReturn = true;
+        node.AlwaysReturns = true;
     }
 }

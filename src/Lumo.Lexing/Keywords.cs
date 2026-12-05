@@ -17,6 +17,7 @@ public static class Keywords
             ["if"] = TokenType.KeywordIf,
             ["else"] = TokenType.KeywordElse,
             ["while"] = TokenType.KeywordWhile,
+            ["for"] = TokenType.KeywordFor,
             ["break"] = TokenType.KeywordBreak,
             ["continue"] = TokenType.KeywordContinue,
             ["struct"] = TokenType.KeywordStruct,

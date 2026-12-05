@@ -12,6 +12,9 @@ internal sealed class CallFrame
 
     public bool HasReturned { get; set; }
 
+    /// <summary>Необработанный break или continue. Остальные инструкции тела цикла пропускаются, пока цикл его не обработает.</summary>
+    public LoopJump PendingJump { get; set; }
+
     public void EnterBlock() => _scopes.Push(new Dictionary<string, long>(StringComparer.Ordinal));
 
     public void LeaveBlock() => _scopes.Pop();

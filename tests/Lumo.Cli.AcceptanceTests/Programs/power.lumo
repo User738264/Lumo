@@ -1,0 +1,15 @@
+// Возведение числа A в целую неотрицательную степень B умножениями в цикле.
+func power(base: int, exponent: int) -> int {
+    var result: int = 1;
+    for (var i: int = 0; i < exponent; i = i + 1) {
+        result = result * base;
+    }
+
+    return result;
+}
+
+func main() {
+    var base: int = read_int();
+    var exponent: int = read_int();
+    print_int(power(base, exponent));
+}

@@ -1,0 +1,12 @@
+// Факториал числа N, вычисленный рекурсивной функцией.
+func factorial(n: int) -> int {
+    if (n <= 1) {
+        return 1;
+    }
+
+    return n * factorial(n - 1);
+}
+
+func main() {
+    print_int(factorial(read_int()));
+}

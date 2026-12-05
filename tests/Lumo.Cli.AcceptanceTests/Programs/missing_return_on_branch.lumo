@@ -1,0 +1,10 @@
+// Ошибка семантики: при x <= 0 функция не возвращает значение.
+func positive(x: int) -> int {
+    if (x > 0) {
+        return x;
+    }
+}
+
+func main() {
+    print_int(positive(read_int()));
+}

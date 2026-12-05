@@ -1,0 +1,24 @@
+// Читает количество чисел, затем сами числа; для каждого печатает 1, если оно простое, и 0 иначе.
+func is_prime(n: int) -> int {
+    if (n < 2) {
+        return 0;
+    }
+
+    var divisor: int = 2;
+    while (divisor * divisor <= n) {
+        if (n % divisor == 0) {
+            return 0;
+        }
+
+        divisor = divisor + 1;
+    }
+
+    return 1;
+}
+
+func main() {
+    var count: int = read_int();
+    for (var i: int = 0; i < count; i = i + 1) {
+        print_int(is_prime(read_int()));
+    }
+}

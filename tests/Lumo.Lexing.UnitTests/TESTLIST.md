@@ -16,7 +16,7 @@
 
 ## `LexerKeywordTests`
 
-- [x] `Can_read_keyword` — все ключевые слова `var`, `func`, `return`, `if`, `else`, `while`, `break`, `continue`, `struct`, `true`, `false`, `int`, `string`, `bool`
+- [x] `Can_read_keyword` — все ключевые слова `var`, `func`, `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `struct`, `true`, `false`, `int`, `string`, `bool`
 - [x] `Reads_word_similar_to_keyword_as_identifier` — другой регистр, расширенные имена, `main` и имена встроенных функций
 - [x] `Can_read_keywords_separated_by_punctuation` — ключевые слова рядом со скобками и разделителями
 

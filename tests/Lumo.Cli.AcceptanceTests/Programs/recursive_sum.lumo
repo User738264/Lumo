@@ -1,0 +1,12 @@
+// Сумма чисел от 0 до N рекурсией; глубина вызовов растёт вместе с N, но не превышает предела.
+func sum_to(n: int) -> int {
+    if (n == 0) {
+        return 0;
+    }
+
+    return n + sum_to(n - 1);
+}
+
+func main() {
+    print_int(sum_to(100));
+}

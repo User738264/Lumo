@@ -40,6 +40,14 @@ public sealed class VariablePass : AbstractPass
         _ = _scopes.Pop();
     }
 
+    public override void Visit(ForStatement node)
+    {
+        // Переменная из инициализации принадлежит области самого цикла, а тело — вложенный блок со своей областью.
+        _scopes.Push(new Dictionary<string, IVariableDeclaration>(StringComparer.Ordinal));
+        base.Visit(node);
+        _ = _scopes.Pop();
+    }
+
     public override void Visit(VariableDeclarationStatement node)
     {
         // Инициализатор разбирается до объявления, поэтому не видит объявляемое имя.

@@ -66,11 +66,45 @@ public abstract class AbstractPass : IAstVisitor
         node.Value?.Accept(this);
     }
 
+    public virtual void Visit(IfStatement node)
+    {
+        node.Condition.Accept(this);
+        node.ThenBranch.Accept(this);
+        node.ElseBranch?.Accept(this);
+    }
+
+    public virtual void Visit(WhileStatement node)
+    {
+        node.Condition.Accept(this);
+        node.Body.Accept(this);
+    }
+
+    // Части заголовка обходятся в порядке записи: инициализация, условие, шаг, затем тело.
+    public virtual void Visit(ForStatement node)
+    {
+        node.Initializer?.Accept(this);
+        node.Condition?.Accept(this);
+        node.Step?.Accept(this);
+        node.Body.Accept(this);
+    }
+
+    public virtual void Visit(BreakStatement node)
+    {
+    }
+
+    public virtual void Visit(ContinueStatement node)
+    {
+    }
+
     public virtual void Visit(VariableExpression node)
     {
     }
 
     public virtual void Visit(IntLiteralExpression node)
+    {
+    }
+
+    public virtual void Visit(BoolLiteralExpression node)
     {
     }
 

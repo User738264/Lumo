@@ -1,0 +1,30 @@
+// Первый цикл печатает нечётные числа и выходит по break, второй складывает числа из ввода до нуля, пропуская отрицательные.
+func main() {
+    for (var i: int = 0; ; i = i + 1) {
+        if (i > 10) {
+            break;
+        }
+
+        if (i % 2 == 0) {
+            continue;
+        }
+
+        print_int(i);
+    }
+
+    var sum: int = 0;
+    while (true) {
+        var value: int = read_int();
+        if (value == 0) {
+            break;
+        }
+
+        if (value < 0) {
+            continue;
+        }
+
+        sum = sum + value;
+    }
+
+    print_int(sum);
+}

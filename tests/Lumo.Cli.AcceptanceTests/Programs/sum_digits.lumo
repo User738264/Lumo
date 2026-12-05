@@ -1,0 +1,15 @@
+// Сумма десятичных цифр числа: последняя цифра берётся остатком от деления на 10.
+func sum_digits(n: int) -> int {
+    var rest: int = abs(n);
+    var sum: int = 0;
+    while (rest > 0) {
+        sum = sum + rest % 10;
+        rest = rest / 10;
+    }
+
+    return sum;
+}
+
+func main() {
+    print_int(sum_digits(read_int()));
+}

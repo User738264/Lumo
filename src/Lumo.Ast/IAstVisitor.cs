@@ -19,9 +19,21 @@ public interface IAstVisitor
 
     void Visit(ReturnStatement node);
 
+    void Visit(IfStatement node);
+
+    void Visit(WhileStatement node);
+
+    void Visit(ForStatement node);
+
+    void Visit(BreakStatement node);
+
+    void Visit(ContinueStatement node);
+
     void Visit(VariableExpression node);
 
     void Visit(IntLiteralExpression node);
+
+    void Visit(BoolLiteralExpression node);
 
     void Visit(UnaryExpression node);
 

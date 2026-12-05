@@ -10,6 +10,7 @@ namespace Lumo.Execution;
 /// выражения кладёт своё значение на стек, а операция снимает со стека операнды и кладёт результат.
 /// Каждое выражение, возвращающее значение, оставляет ровно одно значение; семантический анализатор
 /// гарантирует этот контракт. Инструкция-выражение отбрасывает это значение, если оно появилось.
+/// Значение типа bool хранится на стеке как число: 1 для true и 0 для false.
 /// Процедура не оставляет значения. Visit(FunctionDeclaration) выполняет тело текущего вызова,
 /// а Visit(ProgramNode) запускает main, а не обходит все объявления как обычный visitor.
 /// Ввод и вывод выполняются через IEnvironment. Вычислитель рассчитан на дерево,
@@ -101,6 +102,65 @@ public sealed class AstEvaluator : IAstVisitor
         _frame.HasReturned = true;
     }
 
+    public void Visit(IfStatement node)
+    {
+        if (EvaluateCondition(node.Condition))
+        {
+            node.ThenBranch.Accept(this);
+        }
+        else
+        {
+            node.ElseBranch?.Accept(this);
+        }
+    }
+
+    public void Visit(WhileStatement node)
+    {
+        while (EvaluateCondition(node.Condition))
+        {
+            node.Body.Accept(this);
+            if (!ShouldRepeatLoop())
+            {
+                break;
+            }
+        }
+    }
+
+    public void Visit(ForStatement node)
+    {
+        // Переменная из инициализации живёт в собственной области цикла, а тело получает новую область на каждой итерации.
+        _frame.EnterBlock();
+        try
+        {
+            node.Initializer?.Accept(this);
+            while (node.Condition is null || EvaluateCondition(node.Condition))
+            {
+                node.Body.Accept(this);
+                if (!ShouldRepeatLoop())
+                {
+                    break;
+                }
+
+                // Шаг выполняется и после continue, поэтому он стоит после проверки.
+                node.Step?.Accept(this);
+            }
+        }
+        finally
+        {
+            _frame.LeaveBlock();
+        }
+    }
+
+    public void Visit(BreakStatement node)
+    {
+        _frame.PendingJump = LoopJump.Break;
+    }
+
+    public void Visit(ContinueStatement node)
+    {
+        _frame.PendingJump = LoopJump.Continue;
+    }
+
     public void Visit(VariableExpression node)
     {
         _stack.Push(_frame.Read(node.Name));
@@ -109,6 +169,11 @@ public sealed class AstEvaluator : IAstVisitor
     public void Visit(IntLiteralExpression node)
     {
         _stack.Push(node.Value);
+    }
+
+    public void Visit(BoolLiteralExpression node)
+    {
+        _stack.Push(FromBool(node.Value));
     }
 
     public void Visit(UnaryExpression node)
@@ -180,11 +245,36 @@ public sealed class AstEvaluator : IAstVisitor
         foreach (Statement statement in block.Statements)
         {
             statement.Accept(this);
-            if (_frame.HasReturned)
+            if (_frame.HasReturned || _frame.PendingJump != LoopJump.None)
             {
                 break;
             }
         }
+    }
+
+    // Вычисляет условие и снимает его значение со стека.
+    private bool EvaluateCondition(Expression condition)
+    {
+        condition.Accept(this);
+        return _stack.Pop() != 0;
+    }
+
+    // Обрабатывает итог выполнения тела цикла и возвращает true, если цикл должен перейти к следующей итерации.
+    private bool ShouldRepeatLoop()
+    {
+        if (_frame.HasReturned)
+        {
+            return false;
+        }
+
+        LoopJump jump = _frame.PendingJump;
+        _frame.PendingJump = LoopJump.None;
+        return jump != LoopJump.Break;
+    }
+
+    private static long FromBool(bool value)
+    {
+        return value ? 1 : 0;
     }
 
     private void CallFunction(FunctionDeclaration function, long[] arguments, SourcePosition position)
@@ -236,7 +326,7 @@ public sealed class AstEvaluator : IAstVisitor
         }
     }
 
-    // Выполняет бинарную арифметическую операцию.
+    // Выполняет бинарную арифметическую операцию или операцию сравнения.
     private static long EvaluateBinary(BinaryExpression node, long left, long right)
     {
         if (node.Operator is (BinaryOperator.Divide or BinaryOperator.Remainder) && right == 0)
@@ -255,7 +345,13 @@ public sealed class AstEvaluator : IAstVisitor
 
                 // При делителе -1 остаток всегда равен 0, а long.MinValue % -1 в .NET вызывает OverflowException.
                 BinaryOperator.Remainder => right == -1 ? 0 : left % right,
-                _ => throw new InvalidOperationException("Неизвестный арифметический оператор"),
+                BinaryOperator.Equal => FromBool(left == right),
+                BinaryOperator.NotEqual => FromBool(left != right),
+                BinaryOperator.Less => FromBool(left < right),
+                BinaryOperator.LessEqual => FromBool(left <= right),
+                BinaryOperator.Greater => FromBool(left > right),
+                BinaryOperator.GreaterEqual => FromBool(left >= right),
+                _ => throw new InvalidOperationException("Неизвестный бинарный оператор"),
             };
         }
         catch (OverflowException)

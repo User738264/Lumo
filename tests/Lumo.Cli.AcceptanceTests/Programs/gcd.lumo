@@ -1,0 +1,18 @@
+// Наибольший общий делитель двух чисел по алгоритму Евклида.
+func gcd(a: int, b: int) -> int {
+    a = abs(a);
+    b = abs(b);
+    while (b != 0) {
+        var rest: int = a % b;
+        a = b;
+        b = rest;
+    }
+
+    return a;
+}
+
+func main() {
+    var first: int = read_int();
+    var second: int = read_int();
+    print_int(gcd(first, second));
+}

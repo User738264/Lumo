@@ -41,7 +41,7 @@ public class SemanticErrorTests
             { "func twice(x: int) -> int {\n    return;\n}\n\nfunc main() {\n    print_int(twice(1));\n}", "Строка 2, столбец 5: ожидается возвращаемое значение" },
 
             // Ф8: в функции с результатом нет return.
-            { "func twice(x: int) -> int {\n    var result: int = x * 2;\n}\n\nfunc main() {\n    print_int(twice(1));\n}", "Строка 1, столбец 6: в функции 'twice' нет возврата значения" },
+            { "func twice(x: int) -> int {\n    var result: int = x * 2;\n}\n\nfunc main() {\n    print_int(twice(1));\n}", "Строка 1, столбец 6: в функции 'twice' не на всех путях есть возврат значения" },
 
             // П1: имя не объявлено, объявлено позже, вышло из области видимости или принадлежит другой функции.
             { "func main() {\n    print_int(1);\n    print_int(total);\n}", "Строка 3, столбец 15: неизвестная переменная 'total'" },
@@ -57,6 +57,24 @@ public class SemanticErrorTests
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc main() {\n    print_int(1);\n    var result: int = report(2);\n}", "Строка 7, столбец 23: report не возвращает значение" },
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc main() {\n    var result: int = 0;\n    print_int(1);\n    result = report(2);\n}", "Строка 8, столбец 14: report не возвращает значение" },
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc twice(x: int) -> int {\n    return report(x);\n}\n\nfunc main() {\n    print_int(twice(1));\n}", "Строка 6, столбец 12: report не возвращает значение" },
+
+            // В1: результат сравнения имеет тип bool и не может быть значением переменной, операндом или аргументом.
+            { "func main() {\n    print_int(1);\n    var flag: int = 1 < 2;\n}", "Строка 3, столбец 23: ожидается значение типа int, получено значение типа bool" },
+            { "func main() {\n    print_int(1);\n    print_int((1 < 2) + 1);\n}", "Строка 3, столбец 23: ожидается значение типа int, получено значение типа bool" },
+
+            // В2: условие if, while и for имеет тип bool.
+            { "func main() {\n    print_int(1);\n    while (1) {\n    }\n}", "Строка 3, столбец 12: ожидается значение типа bool, получено значение типа int" },
+            { "func main() {\n    print_int(1);\n    for (var i: int = 0; i + 1; i = i + 1) {\n    }\n}", "Строка 3, столбец 28: ожидается значение типа bool, получено значение типа int" },
+
+            // Ц1: break и continue вне цикла.
+            { "func main() {\n    print_int(1);\n    break;\n}", "Строка 3, столбец 5: break допустим только внутри цикла" },
+            { "func main() {\n    print_int(1);\n    if (true) {\n        continue;\n    }\n}", "Строка 4, столбец 9: continue допустим только внутри цикла" },
+
+            // Ф8: возврат есть не на каждом пути выполнения.
+            { "func sign(x: int) -> int {\n    if (x > 0) {\n        return 1;\n    }\n}\n\nfunc main() {\n    print_int(sign(1));\n}", "Строка 1, столбец 6: в функции 'sign' не на всех путях есть возврат значения" },
+
+            // П1: переменная цикла for не видна после цикла.
+            { "func main() {\n    print_int(1);\n    for (var i: int = 0; i < 2; i = i + 1) {\n    }\n    print_int(i);\n}", "Строка 5, столбец 15: неизвестная переменная 'i'" },
         };
     }
 

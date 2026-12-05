@@ -32,9 +32,54 @@ public class ParserProgramTests
         };
     }
 
+    public static TheoryData<string, string> StatementCases()
+    {
+        return new TheoryData<string, string>
+        {
+            // Ветвление без else и с else.
+            { "func main() { if (1 < 2) { print_int(1); } }", "func main { if (< 1 2) { (call print_int 1); } }" },
+            { "func main() { if (a == 1) { 1; } else { 2; } }", "func main { if (== a 1) { 1; } else { 2; } }" },
+
+            // Цепочка else if раскрывается во вложенное ветвление в ветке else.
+            {
+                "func main() { if (a < 1) { 1; } else if (a < 2) { 2; } else { 3; } }",
+                "func main { if (< a 1) { 1; } else if (< a 2) { 2; } else { 3; } }"
+            },
+            { "func main() { if (a < 1) { 1; } else if (a < 2) { 2; } }", "func main { if (< a 1) { 1; } else if (< a 2) { 2; } }" },
+
+            // Цикл while, булев литерал в условии, break и continue.
+            { "func main() { while (true) { break; } }", "func main { while true { break; } }" },
+            { "func main() { while (i < 3) { i = i + 1; continue; } }", "func main { while (< i 3) { i = (+ i 1); continue; } }" },
+
+            // Цикл for: объявление, присваивание или выражение в инициализации, любая часть заголовка может отсутствовать.
+            {
+                "func main() { for (var i: int = 0; i < 3; i = i + 1) { continue; } }",
+                "func main { for (var i = 0; (< i 3); i = (+ i 1)) { continue; } }"
+            },
+            { "func main() { for (i = 0; i < 3; i = i + 1) {} }", "func main { for (i = 0; (< i 3); i = (+ i 1)) { } }" },
+            { "func main() { for (; i < 3; step()) {} }", "func main { for (; (< i 3); (call step)) { } }" },
+            { "func main() { for (;;) { break; } }", "func main { for (; ; ) { break; } }" },
+
+            // Вложенные конструкции сохраняют порядок и вложенность.
+            {
+                "func main() { while (a < 9) { if (a == 3) { break; } else { a = a + 1; } } return; }",
+                "func main { while (< a 9) { if (== a 3) { break; } else { a = (+ a 1); } } return; }"
+            },
+        };
+    }
+
     [Theory]
     [MemberData(nameof(ProgramCases))]
     public void Builds_tree_for_program(string source, string expectedTree)
+    {
+        ProgramNode program = ParserRunner.Parse(source);
+
+        Assert.Equal(expectedTree, AstPrinter.Print(program));
+    }
+
+    [Theory]
+    [MemberData(nameof(StatementCases))]
+    public void Builds_tree_for_branching_and_loop_statements(string source, string expectedTree)
     {
         ProgramNode program = ParserRunner.Parse(source);
 
@@ -98,6 +143,63 @@ public class ParserProgramTests
         Assert.Equal(new SourcePosition(2, 3), negation.Position);
         Assert.Equal(new SourcePosition(2, 4), one.Position);
         Assert.Equal(new SourcePosition(2, 8), call.Position);
+    }
+
+    [Fact]
+    public void Records_positions_of_branching_and_while_statements()
+    {
+        ProgramNode program = ParserRunner.Parse("func main() {\n  if (1 < 2) {\n  } else {\n  }\n  while (true) {\n    break;\n  }\n}");
+
+        FunctionDeclaration main = program.Functions.Single(function => function.Name == EntryPoint.Name);
+        IfStatement branch = Assert.IsType<IfStatement>(main.Body.Statements[0]);
+        WhileStatement loop = Assert.IsType<WhileStatement>(main.Body.Statements[1]);
+        BreakStatement jump = Assert.IsType<BreakStatement>(Assert.Single(loop.Body.Statements));
+        Assert.Equal(new SourcePosition(2, 3), branch.Position);
+        Assert.Equal(new SourcePosition(2, 9), branch.Condition.Position);
+        Assert.Equal(new SourcePosition(2, 14), branch.ThenBranch.Position);
+        Assert.Equal(new SourcePosition(3, 10), Assert.IsType<BlockStatement>(branch.ElseBranch).Position);
+        Assert.Equal(new SourcePosition(5, 3), loop.Position);
+        Assert.Equal(new SourcePosition(5, 10), loop.Condition.Position);
+        Assert.Equal(new SourcePosition(6, 5), jump.Position);
+    }
+
+    [Fact]
+    public void Records_positions_of_for_and_continue_statements()
+    {
+        ProgramNode program = ParserRunner.Parse("func main() {\n  for (;;) {\n    continue;\n  }\n}");
+
+        FunctionDeclaration main = program.Functions.Single(function => function.Name == EntryPoint.Name);
+        ForStatement loop = Assert.IsType<ForStatement>(Assert.Single(main.Body.Statements));
+        ContinueStatement jump = Assert.IsType<ContinueStatement>(Assert.Single(loop.Body.Statements));
+        Assert.Equal(new SourcePosition(2, 3), loop.Position);
+        Assert.Equal(new SourcePosition(2, 12), loop.Body.Position);
+        Assert.Equal(new SourcePosition(3, 5), jump.Position);
+        Assert.Null(loop.Initializer);
+        Assert.Null(loop.Condition);
+        Assert.Null(loop.Step);
+    }
+
+    [Fact]
+    public void Builds_for_header_parts_as_statements_and_expression()
+    {
+        ProgramNode program = ParserRunner.Parse("func main() { for (var i: int = 0; i < 3; i = i + 1) {} }");
+
+        ForStatement loop = Assert.IsType<ForStatement>(Assert.Single(program.Functions[0].Body.Statements));
+        Assert.IsType<VariableDeclarationStatement>(loop.Initializer);
+        Assert.IsType<BinaryExpression>(loop.Condition);
+        Assert.IsType<AssignmentStatement>(loop.Step);
+    }
+
+    [Fact]
+    public void Builds_bool_literal_values()
+    {
+        ProgramNode program = ParserRunner.Parse("func main() { true; false; }");
+
+        IReadOnlyList<Statement> statements = program.Functions[0].Body.Statements;
+        BoolLiteralExpression first = Assert.IsType<BoolLiteralExpression>(Assert.IsType<ExpressionStatement>(statements[0]).Expression);
+        BoolLiteralExpression second = Assert.IsType<BoolLiteralExpression>(Assert.IsType<ExpressionStatement>(statements[1]).Expression);
+        Assert.True(first.Value);
+        Assert.False(second.Value);
     }
 
     [Fact]

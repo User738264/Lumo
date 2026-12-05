@@ -1,0 +1,15 @@
+// N-е число Фибоначчи (F0 = 0, F1 = 1) двойной рекурсией.
+func fibonacci(n: int) -> int {
+    if (n < 2) {
+        return n;
+    }
+
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+func main() {
+    var n: int = read_int();
+    for (var i: int = 0; i <= n; i = i + 1) {
+        print_int(fibonacci(i));
+    }
+}

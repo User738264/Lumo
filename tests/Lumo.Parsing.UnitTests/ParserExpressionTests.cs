@@ -59,6 +59,31 @@ public class ParserExpressionTests
         };
     }
 
+    public static TheoryData<string, string> ComparisonAndBoolCases()
+    {
+        return new TheoryData<string, string>
+        {
+            // Все шесть операторов сравнения и оба булевых литерала.
+            { "a == b", "(== a b)" },
+            { "a != b", "(!= a b)" },
+            { "a < b", "(< a b)" },
+            { "a <= b", "(<= a b)" },
+            { "a > b", "(> a b)" },
+            { "a >= b", "(>= a b)" },
+            { "true", "true" },
+            { "false", "false" },
+
+            // Сравнение имеет более низкий приоритет, чем сложение и умножение.
+            { "1 + 2 < 3 * 4", "(< (+ 1 2) (* 3 4))" },
+            { "a - 1 >= b % 2", "(>= (- a 1) (% b 2))" },
+            { "-a < -b", "(< (neg a) (neg b))" },
+
+            // Операндами сравнения могут быть вызовы, а скобки позволяют сравнить результаты сравнений.
+            { "f(1) != g(2)", "(!= (call f 1) (call g 2))" },
+            { "(1 < 2) == (3 < 4)", "(== (< 1 2) (< 3 4))" },
+        };
+    }
+
     [Theory]
     [MemberData(nameof(ExpressionCases))]
     public void Builds_tree_with_precedence_and_associativity(string expression, string expectedTree)
@@ -71,6 +96,15 @@ public class ParserExpressionTests
     [Theory]
     [MemberData(nameof(CallCases))]
     public void Builds_tree_for_function_calls(string expression, string expectedTree)
+    {
+        string tree = ParserRunner.PrintExpression(expression);
+
+        Assert.Equal(expectedTree, tree);
+    }
+
+    [Theory]
+    [MemberData(nameof(ComparisonAndBoolCases))]
+    public void Builds_tree_for_comparisons_and_bool_literals(string expression, string expectedTree)
     {
         string tree = ParserRunner.PrintExpression(expression);
 

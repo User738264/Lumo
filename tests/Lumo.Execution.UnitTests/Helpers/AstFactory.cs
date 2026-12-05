@@ -17,6 +17,11 @@ public static class AstFactory
         return new IntLiteralExpression(value, DefaultPosition);
     }
 
+    public static BoolLiteralExpression Bool(bool value)
+    {
+        return new BoolLiteralExpression(value, DefaultPosition);
+    }
+
     public static VariableExpression Variable(string name)
     {
         return new VariableExpression(name, DefaultPosition);
@@ -45,6 +50,31 @@ public static class AstFactory
     public static ReturnStatement Return(Expression? value = null)
     {
         return new ReturnStatement(value, DefaultPosition);
+    }
+
+    public static IfStatement If(Expression condition, BlockStatement thenBranch, Statement? elseBranch = null)
+    {
+        return new IfStatement(condition, thenBranch, elseBranch, DefaultPosition);
+    }
+
+    public static WhileStatement While(Expression condition, BlockStatement body)
+    {
+        return new WhileStatement(condition, body, DefaultPosition);
+    }
+
+    public static ForStatement For(Statement? initializer, Expression? condition, Statement? step, BlockStatement body)
+    {
+        return new ForStatement(initializer, condition, step, body, DefaultPosition);
+    }
+
+    public static BreakStatement Break()
+    {
+        return new BreakStatement(DefaultPosition);
+    }
+
+    public static ContinueStatement Continue()
+    {
+        return new ContinueStatement(DefaultPosition);
     }
 
     public static BlockStatement Block(params Statement[] statements)

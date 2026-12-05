@@ -1,0 +1,21 @@
+// Целая часть квадратного корня методом Ньютона: приближение уменьшается, пока оно убывает.
+func integer_sqrt(n: int) -> int {
+    if (n < 2) {
+        return n;
+    }
+
+    var x: int = n;
+    var y: int = (x + n / x) / 2;
+    while (y < x) {
+        x = y;
+        y = (x + n / x) / 2;
+    }
+
+    return x;
+}
+
+func main() {
+    print_int(integer_sqrt(read_int()));
+    print_int(integer_sqrt(read_int()));
+    print_int(integer_sqrt(read_int()));
+}

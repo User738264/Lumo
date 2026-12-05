@@ -35,6 +35,9 @@ public enum TokenType
     /// <summary>Ключевое слово <c>while</c>.</summary>
     KeywordWhile,
 
+    /// <summary>Ключевое слово <c>for</c>.</summary>
+    KeywordFor,
+
     /// <summary>Ключевое слово <c>break</c>.</summary>
     KeywordBreak,
 

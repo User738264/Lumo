@@ -21,6 +21,7 @@ public static class SemanticAnalyzer
         new VariablePass().Run(program);
         new CallPass(functions).Run(program);
         new ExpressionTypePass().Run(program);
+        new LoopPass().Run(program);
         new ReturnPass().Run(program);
     }
 }

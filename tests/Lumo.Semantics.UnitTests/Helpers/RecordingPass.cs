@@ -61,6 +61,42 @@ public sealed class RecordingPass : AbstractPass
         base.Visit(node);
     }
 
+    public override void Visit(IfStatement node)
+    {
+        Record(node);
+        base.Visit(node);
+    }
+
+    public override void Visit(WhileStatement node)
+    {
+        Record(node);
+        base.Visit(node);
+    }
+
+    public override void Visit(ForStatement node)
+    {
+        Record(node);
+        base.Visit(node);
+    }
+
+    public override void Visit(BreakStatement node)
+    {
+        Record(node);
+        base.Visit(node);
+    }
+
+    public override void Visit(ContinueStatement node)
+    {
+        Record(node);
+        base.Visit(node);
+    }
+
+    public override void Visit(BoolLiteralExpression node)
+    {
+        Record(node);
+        base.Visit(node);
+    }
+
     public override void Visit(VariableExpression node)
     {
         Record(node);
