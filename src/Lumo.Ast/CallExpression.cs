@@ -18,6 +18,9 @@ public sealed class CallExpression : Expression
     /// <summary>Аргументы вызова в порядке записи.</summary>
     public IReadOnlyList<Expression> Arguments { get; }
 
+    /// <summary>Сигнатура, найденная при проверке имени и числа аргументов.</summary>
+    public IFunctionSignature? Target { get; set; }
+
     public override void Accept(IAstVisitor visitor)
     {
         visitor.Visit(this);

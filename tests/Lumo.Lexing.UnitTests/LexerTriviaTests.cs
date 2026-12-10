@@ -60,6 +60,18 @@ public class LexerTriviaTests
         };
     }
 
+    public static TheoryData<string> SourcesWithoutTokens() => new()
+    {
+        "",
+        "  \n\t// комментарий\n/* комментарий */\n  ",
+    };
+
+    public static TheoryData<string, int> UnterminatedBlockComments() => new()
+    {
+        { "x /* комментарий", 3 },
+        { "/* * / ", 1 },
+    };
+
     [Theory]
     [MemberData(nameof(WhitespaceCases))]
     public void Skips_whitespace(string source)
@@ -80,26 +92,13 @@ public class LexerTriviaTests
         Assert.Equal("x", token.Lexeme);
     }
 
-    [Fact]
-    public void Returns_only_end_of_file_for_empty_text()
+    [Theory]
+    [MemberData(nameof(SourcesWithoutTokens))]
+    public void Returns_only_end_of_file_for_source_without_tokens(string source)
     {
-        const string source = "";
-
         IReadOnlyList<Token> tokens = LexerRunner.Tokenize(source);
 
-        Assert.Single(tokens);
-        Assert.Equal(TokenType.EndOfFile, tokens[0].Type);
-    }
-
-    [Fact]
-    public void Returns_only_end_of_file_for_whitespace_and_comments()
-    {
-        const string source = "  \n\t// комментарий\n/* комментарий */\n  ";
-
-        IReadOnlyList<Token> tokens = LexerRunner.Tokenize(source);
-
-        Assert.Single(tokens);
-        Assert.Equal(TokenType.EndOfFile, tokens[0].Type);
+        Assert.Equal(TokenType.EndOfFile, Assert.Single(tokens).Type);
     }
 
     [Fact]
@@ -125,25 +124,13 @@ public class LexerTriviaTests
         Assert.Equal(expectedTypes, actualTypes);
     }
 
-    [Fact]
-    public void Rejects_unterminated_block_comment()
+    [Theory]
+    [MemberData(nameof(UnterminatedBlockComments))]
+    public void Reports_unterminated_block_comment_at_its_start(string source, int column)
     {
-        const string source = "x /* комментарий";
-
         LexicalErrorException error = LexerRunner.Error(source);
 
         Assert.Equal("незакрытый блочный комментарий", error.Description);
-        Assert.Equal(new SourcePosition(1, 3), error.Position);
-    }
-
-    [Fact]
-    public void Rejects_block_comment_closed_by_single_star()
-    {
-        // Последовательности «*» и «/» должны идти подряд.
-        const string source = "/* * / ";
-
-        LexicalErrorException error = LexerRunner.Error(source);
-
-        Assert.Equal("незакрытый блочный комментарий", error.Description);
+        Assert.Equal(new SourcePosition(1, column), error.Position);
     }
 }

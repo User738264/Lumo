@@ -10,7 +10,7 @@ public class AbstractPassTests
     [Fact]
     public void Visits_every_kind_of_node_in_source_order_by_default()
     {
-        const string source = "func twice(x: int) -> int { return x * 2; } func main() { var n: int = -1; n = twice(n); print_int(n); }";
+        const string source = "func twice(x: int) -> int { return x * 2; } func main() { var n: int = -1; n = twice(n); print_int(n); print_float(0.25); }";
         ProgramNode program = SemanticRunner.Parse(source);
         RecordingPass pass = new();
 
@@ -37,6 +37,9 @@ public class AbstractPassTests
             "ExpressionStatement",
             "CallExpression",
             "VariableExpression",
+            "ExpressionStatement",
+            "CallExpression",
+            "FloatLiteralExpression",
         };
         Assert.Equal(expected, pass.Visited);
     }

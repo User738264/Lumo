@@ -3,7 +3,7 @@ namespace Lumo.Ast;
 /// <summary>Свойства бинарных операторов, общие для всех проходов по дереву.</summary>
 public static class BinaryOperatorExtensions
 {
-    /// <summary>Возвращает true для операторов сравнения: их результат имеет тип bool, а не int.</summary>
+    /// <summary>Возвращает true для операторов сравнения: их результат имеет тип bool.</summary>
     public static bool IsComparison(this BinaryOperator operation)
     {
         return operation is BinaryOperator.Equal

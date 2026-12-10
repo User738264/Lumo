@@ -5,4 +5,7 @@ public enum UnaryOperator
 {
     /// <summary>Смена знака <c>-</c>.</summary>
     Negate,
+
+    /// <summary>Логическое отрицание <c>!</c>.</summary>
+    Not,
 }

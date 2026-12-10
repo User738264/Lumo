@@ -80,7 +80,7 @@ public sealed class Lexer
 
         if (IsDigit(ch))
         {
-            return ReadIntLiteral(start);
+            return ReadNumber(start);
         }
 
         if (ch == '"')
@@ -284,26 +284,58 @@ public sealed class Lexer
         return new Token(TokenType.Identifier, lexeme, start);
     }
 
-    // Читает целочисленный литерал.
-    private Token ReadIntLiteral(SourcePosition start)
+    // Точка входит в число только перед цифрой. Мантисса и показатель читаются до проверки диапазона.
+    private Token ReadNumber(SourcePosition start)
     {
         int begin = _position;
-        bool startsWithZero = Peek() == '0';
-        while (!IsAtEnd && IsDigit(Peek()))
+        ReadDigits();
+        bool leadingZero = _text[begin] == '0' && _position - begin > 1;
+        bool fraction = Peek() == '.' && IsDigit(Peek(1));
+        if (fraction)
         {
             Advance();
+            ReadDigits();
         }
 
-        // Литерал не может сливаться с последующим идентификатором, например в записи "12abc".
+        bool exponent = Peek() is 'e' or 'E';
+        if (exponent)
+        {
+            Advance();
+            if (Peek() is '+' or '-')
+            {
+                Advance();
+            }
+
+            if (!IsDigit(Peek()))
+            {
+                throw new LexicalErrorException("в показателе степени ожидается цифра", start);
+            }
+
+            ReadDigits();
+        }
+
+        bool isFloat = fraction || exponent;
         if (IsIdentifierStart(Peek()))
         {
-            throw new LexicalErrorException("после целочисленного литерала не может сразу следовать буква или '_'", start);
+            string kind = isFloat ? "вещественного" : "целочисленного";
+            throw new LexicalErrorException($"после {kind} литерала не может сразу следовать буква или '_'", start);
+        }
+
+        if (leadingZero)
+        {
+            string kind = isFloat ? "вещественный" : "целочисленный";
+            throw new LexicalErrorException($"{kind} литерал не может начинаться с нуля", start);
         }
 
         string lexeme = _text[begin.._position];
-        if (startsWithZero && lexeme.Length > 1)
+        if (isFloat)
         {
-            throw new LexicalErrorException("целочисленный литерал не может начинаться с нуля", start);
+            if (!double.TryParse(lexeme, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) || !double.IsFinite(number))
+            {
+                throw new LexicalErrorException("вещественный литерал выходит за пределы типа float", start);
+            }
+
+            return new Token(TokenType.FloatLiteral, lexeme, start, floatValue: number);
         }
 
         if (!long.TryParse(lexeme, NumberStyles.None, CultureInfo.InvariantCulture, out long value))
@@ -312,6 +344,14 @@ public sealed class Lexer
         }
 
         return new Token(TokenType.IntLiteral, lexeme, start, value);
+    }
+
+    private void ReadDigits()
+    {
+        while (IsDigit(Peek()))
+        {
+            Advance();
+        }
     }
 
     // Читает строковый литерал вместе с обработкой escape-последовательностей.

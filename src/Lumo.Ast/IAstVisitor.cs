@@ -33,6 +33,8 @@ public interface IAstVisitor
 
     void Visit(IntLiteralExpression node);
 
+    void Visit(FloatLiteralExpression node);
+
     void Visit(BoolLiteralExpression node);
 
     void Visit(UnaryExpression node);

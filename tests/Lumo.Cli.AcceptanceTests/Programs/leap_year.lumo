@@ -1,0 +1,8 @@
+func is_leap(year: int) -> bool {
+    return year % 400 == 0 || year % 4 == 0 && year % 100 != 0;
+}
+
+func main() {
+    var leap: bool = is_leap(read_int());
+    print_bool(leap);
+}

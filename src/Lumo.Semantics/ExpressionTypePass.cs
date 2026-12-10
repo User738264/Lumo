@@ -3,30 +3,34 @@ using Lumo.Lexing;
 
 namespace Lumo.Semantics;
 
-/// <summary>
-/// Проход по выражениям: записывает атрибут ResultType во все выражения, кроме вызовов,
-/// и проверяет правила В1 и В2: там, где нужно число, стоит выражение типа int,
-/// а в условии ветвления и цикла — выражение типа bool.
-/// Типом вызова считается тот, что записал проход CallPass, поэтому CallPass должен выполниться раньше.
-/// Выражения обходятся слева направо, поэтому об ошибках сообщается в порядке записи в программе.
-/// </summary>
+/// <summary>Проверяет типы операндов, аргументов и возвращаемых значений.
+/// Использует привязки имён и сигнатуры, записанные предыдущими проходами.</summary>
 public sealed class ExpressionTypePass : AbstractPass
 {
+    private DataType _returnType;
+
+    public override void Visit(FunctionDeclaration node)
+    {
+        _returnType = node.ReturnType;
+        base.Visit(node);
+    }
+
     public override void Visit(VariableDeclarationStatement node)
     {
-        VisitOperand(node.Initializer, DataType.Int, node.Initializer.Position);
+        VisitOperand(node.Initializer, node.DeclaredType, node.Initializer.Position);
     }
 
     public override void Visit(AssignmentStatement node)
     {
-        VisitOperand(node.Value, DataType.Int, node.Value.Position);
+        VisitOperand(node.Value, node.Target!.DeclaredType, node.Value.Position);
     }
 
     public override void Visit(ReturnStatement node)
     {
-        if (node.Value is not null)
+        base.Visit(node);
+        if (node.Value is not null && _returnType != DataType.Void)
         {
-            VisitOperand(node.Value, DataType.Int, node.Value.Position);
+            CheckType(node.Value, _returnType, node.Value.Position);
         }
     }
 
@@ -57,12 +61,17 @@ public sealed class ExpressionTypePass : AbstractPass
 
     public override void Visit(VariableExpression node)
     {
-        node.ResultType = DataType.Int;
+        node.ResultType = node.Target!.DeclaredType;
     }
 
     public override void Visit(IntLiteralExpression node)
     {
         node.ResultType = DataType.Int;
+    }
+
+    public override void Visit(FloatLiteralExpression node)
+    {
+        node.ResultType = DataType.Float;
     }
 
     public override void Visit(BoolLiteralExpression node)
@@ -72,33 +81,70 @@ public sealed class ExpressionTypePass : AbstractPass
 
     public override void Visit(UnaryExpression node)
     {
-        VisitOperand(node.Operand, DataType.Int, node.Position);
-        node.ResultType = DataType.Int;
+        node.Operand.Accept(this);
+        if (node.Operator == UnaryOperator.Not)
+        {
+            CheckType(node.Operand, DataType.Bool, node.Position);
+        }
+        else
+        {
+            RequireNumeric(node.Operand, node.Position);
+        }
+
+        node.ResultType = node.Operand.ResultType;
     }
 
     public override void Visit(BinaryExpression node)
     {
-        VisitOperand(node.Left, DataType.Int, node.Position);
-        VisitOperand(node.Right, DataType.Int, node.Position);
-        node.ResultType = node.Operator.IsComparison() ? DataType.Bool : DataType.Int;
+        node.Left.Accept(this);
+        DataType operandType = node.Left.ResultType;
+        switch (node.Operator)
+        {
+            case BinaryOperator.And:
+            case BinaryOperator.Or:
+                operandType = DataType.Bool;
+                CheckType(node.Left, operandType, node.Position);
+                break;
+            case BinaryOperator.Remainder:
+                operandType = DataType.Int;
+                CheckType(node.Left, operandType, node.Position);
+                break;
+            case BinaryOperator.Equal or BinaryOperator.NotEqual when operandType == DataType.Bool:
+                break;
+            default:
+                RequireNumeric(node.Left, node.Position);
+                break;
+        }
+
+        // Даже если вычислитель пропустит правый операнд, он должен пройти проверку типов.
+        VisitOperand(node.Right, operandType, node.Position);
+        node.ResultType = node.Operator.IsComparison() ? DataType.Bool : operandType;
     }
 
     public override void Visit(CallExpression node)
     {
-        foreach (Expression argument in node.Arguments)
+        for (int i = 0; i < node.Arguments.Count; ++i)
         {
-            VisitOperand(argument, DataType.Int, argument.Position);
+            Expression argument = node.Arguments[i];
+            VisitOperand(argument, node.Target!.GetParameterType(i), argument.Position);
         }
     }
 
-    // Обходит выражение, а затем проверяет, что оно имеет нужный тип. Ошибка указывает на позицию того, кто это значение требует.
+    private static void RequireNumeric(Expression expression, SourcePosition position)
+    {
+        if (expression.ResultType is not (DataType.Int or DataType.Float))
+        {
+            throw TypeError(expression, "числовое значение", position);
+        }
+    }
+
+    // Для оператора ошибка указывает на его знак, для аргумента вызова — на сам аргумент.
     private void VisitOperand(Expression expression, DataType expected, SourcePosition requiredAt)
     {
         expression.Accept(this);
         CheckType(expression, expected, requiredAt);
     }
 
-    // Вызов процедуры значения не имеет, поэтому для него сообщение об ошибке своё.
     private static void CheckType(Expression expression, DataType expected, SourcePosition requiredAt)
     {
         if (expression.ResultType == expected)
@@ -106,14 +152,18 @@ public sealed class ExpressionTypePass : AbstractPass
             return;
         }
 
+        throw TypeError(expression, $"значение типа {DescribeType(expected)}", requiredAt);
+    }
+
+    // Для вызова процедуры указываем, какая функция не возвращает значение.
+    private static SemanticException TypeError(Expression expression, string expected, SourcePosition position)
+    {
         if (expression is CallExpression { ResultType: DataType.Void } call)
         {
-            throw new SemanticException($"{call.Callee} не возвращает значение", requiredAt);
+            return new SemanticException($"{call.Callee} не возвращает значение", position);
         }
 
-        throw new SemanticException(
-            $"ожидается значение типа {DescribeType(expected)}, получено значение типа {DescribeType(expression.ResultType)}",
-            requiredAt);
+        return new SemanticException($"ожидается {expected}, получено значение типа {DescribeType(expression.ResultType)}", position);
     }
 
     private static string DescribeType(DataType type)
@@ -121,6 +171,7 @@ public sealed class ExpressionTypePass : AbstractPass
         return type switch
         {
             DataType.Int => "int",
+            DataType.Float => "float",
             DataType.Bool => "bool",
             _ => throw new InvalidOperationException("У значения нет типа, который можно назвать в сообщении об ошибке"),
         };

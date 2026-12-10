@@ -5,4 +5,6 @@ public interface IVariableDeclaration
 {
     /// <summary>Объявляемое имя.</summary>
     string Name { get; }
+
+    DataType DeclaredType { get; }
 }

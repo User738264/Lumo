@@ -50,7 +50,7 @@ public sealed class AstPrinter : IAstVisitor
 
         if (node.ReturnsValue)
         {
-            _builder.Append(" -> int");
+            _builder.Append(" -> ").Append(node.ReturnType.ToString().ToLowerInvariant());
         }
 
         _builder.Append(' ');
@@ -78,6 +78,11 @@ public sealed class AstPrinter : IAstVisitor
     public void Visit(IntLiteralExpression node)
     {
         _builder.Append(CultureInfo.InvariantCulture, $"{node.Value}");
+    }
+
+    public void Visit(FloatLiteralExpression node)
+    {
+        _builder.Append(CultureInfo.InvariantCulture, $"{node.Value:R}");
     }
 
     public void Visit(VariableExpression node)
@@ -161,7 +166,7 @@ public sealed class AstPrinter : IAstVisitor
 
     public void Visit(UnaryExpression node)
     {
-        _builder.Append("(neg ");
+        _builder.Append(node.Operator == UnaryOperator.Not ? "(! " : "(neg ");
         node.Operand.Accept(this);
         _builder.Append(')');
     }
@@ -209,6 +214,8 @@ public sealed class AstPrinter : IAstVisitor
             BinaryOperator.Multiply => "*",
             BinaryOperator.Divide => "/",
             BinaryOperator.Remainder => "%",
+            BinaryOperator.And => "&&",
+            BinaryOperator.Or => "||",
             BinaryOperator.Equal => "==",
             BinaryOperator.NotEqual => "!=",
             BinaryOperator.Less => "<",

@@ -3,7 +3,7 @@ namespace Lumo.Execution;
 /// <summary>Локальные переменные одного вызова. Поиск идёт только по его вложенным блокам.</summary>
 internal sealed class CallFrame
 {
-    private readonly Stack<Dictionary<string, long>> _scopes = new();
+    private readonly Stack<Dictionary<string, RuntimeValue>> _scopes = new();
 
     public CallFrame()
     {
@@ -15,19 +15,19 @@ internal sealed class CallFrame
     /// <summary>Необработанный break или continue. Остальные инструкции тела цикла пропускаются, пока цикл его не обработает.</summary>
     public LoopJump PendingJump { get; set; }
 
-    public void EnterBlock() => _scopes.Push(new Dictionary<string, long>(StringComparer.Ordinal));
+    public void EnterBlock() => _scopes.Push(new Dictionary<string, RuntimeValue>(StringComparer.Ordinal));
 
     public void LeaveBlock() => _scopes.Pop();
 
-    public void Declare(string name, long value) => _scopes.Peek().Add(name, value);
+    public void Declare(string name, RuntimeValue value) => _scopes.Peek().Add(name, value);
 
-    public long Read(string name) => FindScope(name)[name];
+    public RuntimeValue Read(string name) => FindScope(name)[name];
 
-    public void Assign(string name, long value) => FindScope(name)[name] = value;
+    public void Assign(string name, RuntimeValue value) => FindScope(name)[name] = value;
 
-    private Dictionary<string, long> FindScope(string name)
+    private Dictionary<string, RuntimeValue> FindScope(string name)
     {
-        foreach (Dictionary<string, long> scope in _scopes)
+        foreach (Dictionary<string, RuntimeValue> scope in _scopes)
         {
             if (scope.ContainsKey(name))
             {

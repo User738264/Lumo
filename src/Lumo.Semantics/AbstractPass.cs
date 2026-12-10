@@ -104,6 +104,10 @@ public abstract class AbstractPass : IAstVisitor
     {
     }
 
+    public virtual void Visit(FloatLiteralExpression node)
+    {
+    }
+
     public virtual void Visit(BoolLiteralExpression node)
     {
     }

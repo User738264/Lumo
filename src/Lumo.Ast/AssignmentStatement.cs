@@ -2,7 +2,7 @@ using Lumo.Lexing;
 
 namespace Lumo.Ast;
 
-/// <summary>Запись вычисленного числа в уже объявленную переменную.</summary>
+/// <summary>Запись вычисленного значения в уже объявленную переменную.</summary>
 public sealed class AssignmentStatement : Statement
 {
     public AssignmentStatement(string name, Expression value, SourcePosition position)

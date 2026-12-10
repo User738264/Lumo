@@ -23,6 +23,7 @@ public class LexerKeywordTests
             { "true", TokenType.KeywordTrue },
             { "false", TokenType.KeywordFalse },
             { "int", TokenType.KeywordInt },
+            { "float", TokenType.KeywordFloat },
             { "string", TokenType.KeywordString },
             { "bool", TokenType.KeywordBool },
         };

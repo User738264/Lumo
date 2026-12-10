@@ -91,6 +91,12 @@ public sealed class RecordingPass : AbstractPass
         base.Visit(node);
     }
 
+    public override void Visit(FloatLiteralExpression node)
+    {
+        Record(node);
+        base.Visit(node);
+    }
+
     public override void Visit(BoolLiteralExpression node)
     {
         Record(node);

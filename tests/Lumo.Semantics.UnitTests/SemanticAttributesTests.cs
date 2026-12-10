@@ -16,6 +16,11 @@ public class SemanticAttributesTests
             { "n", DataType.Int },
             { "-n", DataType.Int },
             { "n * 2 + 1", DataType.Int },
+            { "1.25", DataType.Float },
+            { "-to_float(n) / 2.0", DataType.Float },
+            { "to_int(read_float())", DataType.Int },
+            { "n < 2 && !false || true", DataType.Bool },
+            { "print_bool(true)", DataType.Void },
 
             // Тип вызова определяется описанием функции: встроенной или объявленной в программе.
             { "read_int()", DataType.Int },

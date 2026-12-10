@@ -58,9 +58,13 @@ public class SemanticErrorTests
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc main() {\n    var result: int = 0;\n    print_int(1);\n    result = report(2);\n}", "Строка 8, столбец 14: report не возвращает значение" },
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc twice(x: int) -> int {\n    return report(x);\n}\n\nfunc main() {\n    print_int(twice(1));\n}", "Строка 6, столбец 12: report не возвращает значение" },
 
-            // В1: результат сравнения имеет тип bool и не может быть значением переменной, операндом или аргументом.
+            // Булев результат нельзя присвоить переменной типа int или использовать в арифметике.
             { "func main() {\n    print_int(1);\n    var flag: int = 1 < 2;\n}", "Строка 3, столбец 23: ожидается значение типа int, получено значение типа bool" },
-            { "func main() {\n    print_int(1);\n    print_int((1 < 2) + 1);\n}", "Строка 3, столбец 23: ожидается значение типа int, получено значение типа bool" },
+            { "func main() {\n    print_int(1);\n    print_int((1 < 2) + 1);\n}", "Строка 3, столбец 23: ожидается числовое значение, получено значение типа bool" },
+
+            // В1: типы аргумента и возвращаемого значения проверяются по объявлению функции.
+            { "func f(x: float, b: bool) {}\nfunc main() {\n    print_int(1);\n    f(1.0, 0);\n}", "Строка 4, столбец 12: ожидается значение типа bool, получено значение типа int" },
+            { "func f() -> float {\n    return true;\n}\nfunc main() { print_int(1); }", "Строка 2, столбец 12: ожидается значение типа float, получено значение типа bool" },
 
             // В2: условие if, while и for имеет тип bool.
             { "func main() {\n    print_int(1);\n    while (1) {\n    }\n}", "Строка 3, столбец 12: ожидается значение типа bool, получено значение типа int" },

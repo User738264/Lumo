@@ -12,12 +12,14 @@ public sealed record Token
         string lexeme,
         SourcePosition position,
         long intValue = 0,
-        string stringValue = "")
+        string stringValue = "",
+        double floatValue = 0)
     {
         Type = type;
         Lexeme = lexeme;
         Position = position;
         IntValue = intValue;
+        FloatValue = floatValue;
         StringValue = stringValue;
     }
 
@@ -41,6 +43,9 @@ public sealed record Token
     ///  Значение целочисленного литерала; для прочих токенов равно нулю.
     /// </summary>
     public long IntValue { get; }
+
+    /// <summary>Значение литерала типа float.</summary>
+    public double FloatValue { get; }
 
     /// <summary>
     ///  Значение строкового литерала после обработки escape-последовательностей;

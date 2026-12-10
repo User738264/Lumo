@@ -4,7 +4,7 @@ namespace Lumo.Semantics;
 
 /// <summary>
 /// Проход по вызовам: проверяет правила Ф4–Ф6 (запрет вызова main, существование функции,
-/// число аргументов) и записывает в узел вызова атрибут ResultType по описанию вызываемой функции.
+/// число аргументов) и записывает в узел вызова сигнатуру функции и тип результата.
 /// Требует таблицу функций, заполненную проходом FunctionTablePass.
 /// </summary>
 public sealed class CallPass : AbstractPass
@@ -23,17 +23,19 @@ public sealed class CallPass : AbstractPass
             throw new SemanticException($"точку входа {EntryPoint.Name} нельзя вызывать явно", node.Position);
         }
 
+        IFunctionSignature signature;
         if (BuiltinFunctions.TryGet(node.Callee, out BuiltinFunctionDescriptor descriptor))
         {
             CheckBuiltinArgumentCount(node, descriptor);
-            node.ResultType = descriptor.ReturnsValue ? DataType.Int : DataType.Void;
+            signature = descriptor;
         }
         else
         {
-            FunctionDeclaration function = FindFunction(node);
-            node.ResultType = function.ReturnsValue ? DataType.Int : DataType.Void;
+            signature = FindFunction(node);
         }
 
+        node.Target = signature;
+        node.ResultType = signature.ReturnType;
         base.Visit(node);
     }
 

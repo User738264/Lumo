@@ -1,0 +1,14 @@
+func mean(count: int) -> float {
+    var sum: float = 0.0;
+    for (var i: int = 0; i < count; i = i + 1) {
+        sum = sum + read_float();
+    }
+    return sum / to_float(count);
+}
+
+func main() {
+    var count: int = read_int();
+    if (count > 0) {
+        print_float(mean(count));
+    }
+}

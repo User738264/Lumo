@@ -1,6 +1,6 @@
 namespace Lumo.Ast;
 
-/// <summary>Бинарные операторы языка: арифметические и операторы сравнения.</summary>
+/// <summary>Бинарные операторы языка: арифметика, сравнения и логические операции.</summary>
 public enum BinaryOperator
 {
     /// <summary>Сложение <c>+</c>.</summary>
@@ -12,7 +12,7 @@ public enum BinaryOperator
     /// <summary>Умножение <c>*</c>.</summary>
     Multiply,
 
-    /// <summary>Деление нацело <c>/</c>.</summary>
+    /// <summary>Деление <c>/</c>.</summary>
     Divide,
 
     /// <summary>Остаток от деления <c>%</c>.</summary>
@@ -35,4 +35,10 @@ public enum BinaryOperator
 
     /// <summary>Больше или равно <c>&gt;=</c>.</summary>
     GreaterEqual,
+
+    /// <summary>Логическое И с сокращённым вычислением.</summary>
+    And,
+
+    /// <summary>Логическое ИЛИ с сокращённым вычислением.</summary>
+    Or,
 }

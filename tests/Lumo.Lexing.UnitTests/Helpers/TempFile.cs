@@ -14,10 +14,10 @@ public sealed class TempFile : IDisposable
 
     public string Path { get; }
 
-    public static TempFile Create(string contents)
+    public static TempFile Create(string contents, bool withBom = true)
     {
         string path = System.IO.Path.GetTempFileName();
-        File.WriteAllText(path, contents, Encoding.UTF8);
+        File.WriteAllText(path, contents, new UTF8Encoding(encoderShouldEmitUTF8Identifier: withBom));
         return new TempFile(path);
     }
 

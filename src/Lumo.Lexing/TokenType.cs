@@ -14,6 +14,9 @@ public enum TokenType
     /// <summary>Целочисленный литерал.</summary>
     IntLiteral,
 
+    /// <summary>Литерал числа с плавающей точкой.</summary>
+    FloatLiteral,
+
     /// <summary>Строковый литерал.</summary>
     StringLiteral,
 
@@ -55,6 +58,9 @@ public enum TokenType
 
     /// <summary>Ключевое слово <c>int</c>.</summary>
     KeywordInt,
+
+    /// <summary>Ключевое слово <c>float</c>.</summary>
+    KeywordFloat,
 
     /// <summary>Ключевое слово <c>string</c>.</summary>
     KeywordString,

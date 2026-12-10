@@ -16,7 +16,7 @@
 
 ## `LexerKeywordTests`
 
-- [x] `Can_read_keyword` — все ключевые слова `var`, `func`, `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `struct`, `true`, `false`, `int`, `string`, `bool`
+- [x] `Can_read_keyword` — все ключевые слова `var`, `func`, `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `struct`, `true`, `false`, `int`, `float`, `string`, `bool`
 - [x] `Reads_word_similar_to_keyword_as_identifier` — другой регистр, расширенные имена, `main` и имена встроенных функций
 - [x] `Can_read_keywords_separated_by_punctuation` — ключевые слова рядом со скобками и разделителями
 
@@ -27,13 +27,17 @@
 - [x] `Reads_literal_separated_from_identifier` — литерал и идентификатор, разделённые пробелом, оператором или комментарием
 - [x] `Reads_minus_before_literal_as_separate_token` — `-5` разбирается как `Minus` и `IntLiteral`
 
+## `LexerFloatLiteralTests`
+
+- [x] `Preserves_lexeme_position_and_binary64_value` — лексема, её начальная позиция и значение, в том числе для записи с показателем степени и наименьшего положительного значения binary64
+- [x] `Reports_bad_number_at_its_start` — позиция начала литерала при ведущем нуле, пропущенных цифрах показателя, букве или подчёркивании после числа и переполнении
+
 ## `LexerStringLiteralTests`
 
 - [x] `Can_read_string_literal` — пустые строки, обычный текст, Unicode, комментарии, пунктуация и escape-последовательности `\n`, `\r`, `\t`, `\"`, `\\` внутри строк, включая перенос `\r\n`
 - [x] `Rejects_invalid_string_literal` — незакрытая строка, неэкранированные LF, CR и CR LF, обратная косая черта в конце файла или строки, неизвестные escape-последовательности
 - [x] `Can_read_two_literals_in_a_row` — две строковые лексемы подряд
-- [x] `Reports_position_of_unterminated_literal` — позиция начала незакрытой строки
-- [x] `Reports_position_of_unknown_escape` — позиция обратной косой черты неизвестной escape-последовательности
+- [x] `Reports_position_of_string_literal_error` — начало незакрытой строки и позиция обратной косой черты в неизвестной escape-последовательности
 
 ## `LexerOperatorTests`
 
@@ -45,12 +49,10 @@
 
 - [x] `Skips_whitespace` — пробел, табуляция, `\n`, `\r`, `\r\n` и их сочетания
 - [x] `Skips_comments` — строчные, блочные, многострочные, пустые комментарии и проверка отсутствия вложенности
-- [x] `Returns_only_end_of_file_for_empty_text` — пустой текст
-- [x] `Returns_only_end_of_file_for_whitespace_and_comments` — текст только из пробелов и комментариев
+- [x] `Returns_only_end_of_file_for_source_without_tokens` — пустой текст и текст из пробелов и комментариев
 - [x] `Keeps_token_sequence_around_comments` — комментарии между токенами
 - [x] `Separates_tokens_by_comment_without_whitespace` — `a/**/b`
-- [x] `Rejects_unterminated_block_comment` — незакрытый блочный комментарий
-- [x] `Rejects_block_comment_closed_by_single_star` — `/* * /`
+- [x] `Reports_unterminated_block_comment_at_its_start` — начало незакрытого комментария, в том числе при записи `/* * /`
 
 ## `LexerPositionTests`
 
@@ -74,9 +76,11 @@
 - [x] `Stores_all_parts_of_token` — тип, лексема, позиция, числовое и строковое значения
 - [x] `Formats_token_as_position_type_and_lexeme` — `Token.ToString()`
 
+## `SourcePositionTests`
+
+- [x] `Formats_error_message_starting_with_line_and_column` — строка и столбец перед текстом ошибки
+
 ## `SourceFileTests`
 
-- [x] `Can_read_file_into_memory` — чтение UTF-8-файла
-- [x] `Skips_byte_order_mark` — обработка BOM
-- [x] `Keeps_non_latin_characters` — сохранение Unicode-символов
+- [x] `Reads_contents_of_utf8_file` — чтение UTF-8 с BOM и без него, сохранение кириллицы
 - [x] `Can_tokenize_text_loaded_from_file` — токенизация текста, прочитанного из файла

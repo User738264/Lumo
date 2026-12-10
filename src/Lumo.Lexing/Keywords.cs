@@ -24,6 +24,7 @@ public static class Keywords
             ["true"] = TokenType.KeywordTrue,
             ["false"] = TokenType.KeywordFalse,
             ["int"] = TokenType.KeywordInt,
+            ["float"] = TokenType.KeywordFloat,
             ["string"] = TokenType.KeywordString,
             ["bool"] = TokenType.KeywordBool,
         }.ToFrozenDictionary(StringComparer.Ordinal);

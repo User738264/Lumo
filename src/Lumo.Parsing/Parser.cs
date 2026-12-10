@@ -39,14 +39,14 @@ public sealed class Parser
         Expect(TokenType.LeftParen);
         List<Parameter> parameters = _current.Type == TokenType.RightParen ? [] : ParseParameterList();
         Expect(TokenType.RightParen);
-        bool returnsValue = _current.Type == TokenType.Arrow;
-        if (returnsValue)
+        DataType returnType = DataType.Void;
+        if (_current.Type == TokenType.Arrow)
         {
             Advance();
-            Expect(TokenType.KeywordInt);
+            returnType = ParseType();
         }
 
-        return new FunctionDeclaration(name.Lexeme, name.Position, parameters, returnsValue, ParseBlock(), keyword.Position);
+        return new FunctionDeclaration(name.Lexeme, name.Position, parameters, returnType, ParseBlock(), keyword.Position);
     }
 
     private List<Parameter> ParseParameterList()
@@ -65,8 +65,20 @@ public sealed class Parser
     {
         Token name = Expect(TokenType.Identifier);
         Expect(TokenType.Colon);
-        Expect(TokenType.KeywordInt);
-        return new Parameter(name.Lexeme, name.Position);
+        return new Parameter(name.Lexeme, name.Position, ParseType());
+    }
+
+    private DataType ParseType()
+    {
+        DataType type = _current.Type switch
+        {
+            TokenType.KeywordInt => DataType.Int,
+            TokenType.KeywordFloat => DataType.Float,
+            TokenType.KeywordBool => DataType.Bool,
+            _ => throw Error($"ожидается тип 'int', 'float' или 'bool', получено {DescribeToken(_current)}", _current),
+        };
+        Advance();
+        return type;
     }
 
     // Разбирает блок инструкций в фигурных скобках (правило block).
@@ -113,10 +125,10 @@ public sealed class Parser
         Advance();
         Token name = Expect(TokenType.Identifier);
         Expect(TokenType.Colon);
-        Expect(TokenType.KeywordInt);
+        DataType type = ParseType();
         Expect(TokenType.Assign);
         Expression initializer = ParseExpression();
-        return new VariableDeclarationStatement(name.Lexeme, initializer, name.Position);
+        return new VariableDeclarationStatement(name.Lexeme, initializer, name.Position, type);
     }
 
     private ReturnStatement ParseReturnStatement()
@@ -224,7 +236,29 @@ public sealed class Parser
     }
 
     // Разбирает выражение (правило expression).
-    private Expression ParseExpression() => ParseComparisonExpression();
+    private Expression ParseExpression()
+    {
+        Expression left = ParseAndExpression();
+        while (_current.Type == TokenType.Or)
+        {
+            Token operation = Advance();
+            left = new BinaryExpression(BinaryOperator.Or, left, ParseAndExpression(), operation.Position);
+        }
+
+        return left;
+    }
+
+    private Expression ParseAndExpression()
+    {
+        Expression left = ParseComparisonExpression();
+        while (_current.Type == TokenType.And)
+        {
+            Token operation = Advance();
+            left = new BinaryExpression(BinaryOperator.And, left, ParseComparisonExpression(), operation.Position);
+        }
+
+        return left;
+    }
 
     // Разбирает сравнение (правило comparison_expression). Оператор сравнения неассоциативен:
     // после первого сравнения второго оператора в той же цепочке нет, поэтому a < b < c — синтаксическая ошибка.
@@ -270,17 +304,18 @@ public sealed class Parser
         return left;
     }
 
-    // Разбирает унарный минус (правило unary_expression).
+    // Разбирает унарный минус и логическое отрицание (правило unary_expression).
     private Expression ParseUnaryExpression()
     {
-        if (_current.Type != TokenType.Minus)
+        if (_current.Type is not (TokenType.Minus or TokenType.Not))
         {
             return ParsePrimaryExpression();
         }
 
         Token operation = Advance();
         Expression operand = ParseUnaryExpression();
-        return new UnaryExpression(UnaryOperator.Negate, operand, operation.Position);
+        UnaryOperator unary = operation.Type == TokenType.Minus ? UnaryOperator.Negate : UnaryOperator.Not;
+        return new UnaryExpression(unary, operand, operation.Position);
     }
 
     // Имя без скобок — переменная; со скобками — вызов функции.
@@ -292,6 +327,9 @@ public sealed class Parser
             case TokenType.IntLiteral:
                 Token literal = Advance();
                 return new IntLiteralExpression(literal.IntValue, literal.Position);
+            case TokenType.FloatLiteral:
+                Token number = Advance();
+                return new FloatLiteralExpression(number.FloatValue, number.Position);
             case TokenType.KeywordTrue:
             case TokenType.KeywordFalse:
                 Token boolean = Advance();
@@ -374,7 +412,6 @@ public sealed class Parser
             TokenType.RightBrace => "'}'",
             TokenType.Colon => "':'",
             TokenType.Assign => "'='",
-            TokenType.KeywordInt => "'int'",
             TokenType.Semicolon => "';'",
             TokenType.EndOfFile => "конец файла",
             _ => throw new InvalidOperationException("Нет описания для категории токена"),

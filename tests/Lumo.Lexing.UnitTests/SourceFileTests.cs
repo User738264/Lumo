@@ -6,34 +6,18 @@ namespace Lumo.Lexing.UnitTests;
 
 public class SourceFileTests
 {
-    [Fact]
-    public void Can_read_file_into_memory()
+    public static TheoryData<string, bool> Utf8Files() => new()
     {
-        const string contents = "func main() -> int { return 0; }";
-        using TempFile file = TempFile.Create(contents);
+        { "func main() -> int { return 0; }", false },
+        { "var x: int = 1;", true },
+        { "print_string(\"привет\");", true },
+    };
 
-        string text = SourceFile.ReadAllText(file.Path);
-
-        Assert.Equal(contents, text);
-    }
-
-    [Fact]
-    public void Skips_byte_order_mark()
+    [Theory]
+    [MemberData(nameof(Utf8Files))]
+    public void Reads_contents_of_utf8_file(string contents, bool withBom)
     {
-        // TempFile записывает файл в UTF-8 с меткой порядка байтов.
-        const string contents = "var x: int = 1;";
-        using TempFile file = TempFile.Create(contents);
-
-        string text = SourceFile.ReadAllText(file.Path);
-
-        Assert.Equal('v', text[0]);
-    }
-
-    [Fact]
-    public void Keeps_non_latin_characters()
-    {
-        const string contents = "print_string(\"привет\");";
-        using TempFile file = TempFile.Create(contents);
+        using TempFile file = TempFile.Create(contents, withBom);
 
         string text = SourceFile.ReadAllText(file.Path);
 

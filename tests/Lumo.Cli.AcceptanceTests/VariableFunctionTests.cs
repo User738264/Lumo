@@ -24,7 +24,7 @@ public class VariableFunctionTests
         {
             { "func f() { var x: int; }", "ожидается '='" },
             { "func f() { var x = 3; }", "ожидается ':'" },
-            { "func f() { var x: string = 3; }", "ожидается 'int'" },
+            { "func f() { var x: string = 3; }", "ожидается тип 'int', 'float' или 'bool'" },
             { "func f() { var x: int = x + 1; }", "неизвестная переменная 'x'" },
             { "func f() { x = 5; }", "неизвестная переменная 'x'" },
             { "func f() { { var x: int = 1; } print_int(x); }", "неизвестная переменная 'x'" },

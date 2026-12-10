@@ -78,6 +78,12 @@ public class LexerStringLiteralTests
         };
     }
 
+    public static TheoryData<string, int> ErrorPositions() => new()
+    {
+        { "var x: string = \"abc", 17 },
+        { "\"ab\\q\"", 4 },
+    };
+
     [Theory]
     [MemberData(nameof(ValidLiterals))]
     public void Can_read_string_literal(string source, string expectedValue)
@@ -110,25 +116,12 @@ public class LexerStringLiteralTests
         Assert.Equal(TokenType.EndOfFile, tokens[2].Type);
     }
 
-    [Fact]
-    public void Reports_position_of_unterminated_literal()
+    [Theory]
+    [MemberData(nameof(ErrorPositions))]
+    public void Reports_position_of_string_literal_error(string source, int column)
     {
-        // Ошибка указывает на начало литерала, а не на конец строки.
-        const string source = "var x: string = \"abc";
-
         LexicalErrorException error = LexerRunner.Error(source);
 
-        Assert.Equal(new SourcePosition(1, 17), error.Position);
-    }
-
-    [Fact]
-    public void Reports_position_of_unknown_escape()
-    {
-        // Ошибка указывает на обратную косую черту.
-        const string source = "\"ab\\q\"";
-
-        LexicalErrorException error = LexerRunner.Error(source);
-
-        Assert.Equal(new SourcePosition(1, 4), error.Position);
+        Assert.Equal(new SourcePosition(1, column), error.Position);
     }
 }

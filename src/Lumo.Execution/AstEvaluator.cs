@@ -10,7 +10,6 @@ namespace Lumo.Execution;
 /// выражения кладёт своё значение на стек, а операция снимает со стека операнды и кладёт результат.
 /// Каждое выражение, возвращающее значение, оставляет ровно одно значение; семантический анализатор
 /// гарантирует этот контракт. Инструкция-выражение отбрасывает это значение, если оно появилось.
-/// Значение типа bool хранится на стеке как число: 1 для true и 0 для false.
 /// Процедура не оставляет значения. Visit(FunctionDeclaration) выполняет тело текущего вызова,
 /// а Visit(ProgramNode) запускает main, а не обходит все объявления как обычный visitor.
 /// Ввод и вывод выполняются через IEnvironment. Вычислитель рассчитан на дерево,
@@ -21,7 +20,7 @@ public sealed class AstEvaluator : IAstVisitor
     private const int MaxCallDepth = 128;
 
     // Стек значений вычисляемого выражения.
-    private readonly Stack<long> _stack = new();
+    private readonly Stack<RuntimeValue> _stack = new();
 
     // Окружение, через которое программа вводит и выводит данные.
     private readonly IEnvironment _environment;
@@ -104,7 +103,7 @@ public sealed class AstEvaluator : IAstVisitor
 
     public void Visit(IfStatement node)
     {
-        if (EvaluateCondition(node.Condition))
+        if (Evaluate(node.Condition).AsBool)
         {
             node.ThenBranch.Accept(this);
         }
@@ -116,7 +115,7 @@ public sealed class AstEvaluator : IAstVisitor
 
     public void Visit(WhileStatement node)
     {
-        while (EvaluateCondition(node.Condition))
+        while (Evaluate(node.Condition).AsBool)
         {
             node.Body.Accept(this);
             if (!ShouldRepeatLoop())
@@ -133,7 +132,7 @@ public sealed class AstEvaluator : IAstVisitor
         try
         {
             node.Initializer?.Accept(this);
-            while (node.Condition is null || EvaluateCondition(node.Condition))
+            while (node.Condition is null || Evaluate(node.Condition).AsBool)
             {
                 node.Body.Accept(this);
                 if (!ShouldRepeatLoop())
@@ -166,69 +165,46 @@ public sealed class AstEvaluator : IAstVisitor
         _stack.Push(_frame.Read(node.Name));
     }
 
-    public void Visit(IntLiteralExpression node)
-    {
-        _stack.Push(node.Value);
-    }
+    public void Visit(IntLiteralExpression node) => _stack.Push(new RuntimeValue(node.Value));
 
-    public void Visit(BoolLiteralExpression node)
-    {
-        _stack.Push(FromBool(node.Value));
-    }
+    public void Visit(FloatLiteralExpression node) => _stack.Push(new RuntimeValue(node.Value));
+
+    public void Visit(BoolLiteralExpression node) => _stack.Push(new RuntimeValue(node.Value));
 
     public void Visit(UnaryExpression node)
     {
-        node.Operand.Accept(this);
-        long operand = _stack.Pop();
-        _stack.Push(EvaluateUnary(node, operand));
+        _stack.Push(RuntimeOperations.Unary(node, Evaluate(node.Operand)));
     }
 
     public void Visit(BinaryExpression node)
     {
-        node.Left.Accept(this);
-        node.Right.Accept(this);
-        long right = _stack.Pop();
-        long left = _stack.Pop();
-        _stack.Push(EvaluateBinary(node, left, right));
+        RuntimeValue left = Evaluate(node.Left);
+        switch (node.Operator)
+        {
+            case BinaryOperator.And:
+                _stack.Push(new RuntimeValue(left.AsBool && Evaluate(node.Right).AsBool));
+                break;
+            case BinaryOperator.Or:
+                _stack.Push(new RuntimeValue(left.AsBool || Evaluate(node.Right).AsBool));
+                break;
+            default:
+                _stack.Push(RuntimeOperations.Binary(node, left, Evaluate(node.Right)));
+                break;
+        }
     }
 
     public void Visit(CallExpression node)
     {
         // Вычисляем аргументы в кадре вызывающей функции, строго слева направо.
-        long[] arguments = new long[node.Arguments.Count];
+        RuntimeValue[] arguments = new RuntimeValue[node.Arguments.Count];
         for (int i = 0; i < arguments.Length; ++i)
         {
-            node.Arguments[i].Accept(this);
-            arguments[i] = _stack.Pop();
+            arguments[i] = Evaluate(node.Arguments[i]);
         }
 
-        if (BuiltinFunctions.TryGet(node.Callee, out BuiltinFunctionDescriptor builtin))
+        if (BuiltinFunctions.IsBuiltin(node.Callee))
         {
-            switch (builtin.Name)
-            {
-                case BuiltinFunctions.ReadInt:
-                    _stack.Push(ReadInt(node.Position));
-                    break;
-                case BuiltinFunctions.PrintInt:
-                    WriteInt(arguments[0]);
-                    break;
-                case BuiltinFunctions.Abs:
-                    if (arguments[0] == long.MinValue)
-                    {
-                        throw Error("целочисленное переполнение", node.Position);
-                    }
-
-                    _stack.Push(Math.Abs(arguments[0]));
-                    break;
-                case BuiltinFunctions.Min:
-                    _stack.Push(arguments.Min());
-                    break;
-                case BuiltinFunctions.Max:
-                    _stack.Push(arguments.Max());
-                    break;
-                default:
-                    throw new InvalidOperationException($"Вычислитель не поддерживает встроенную функцию '{builtin.Name}'");
-            }
+            CallBuiltin(node.Callee, arguments, node.Position);
         }
         else if (_functions.TryGetValue(node.Callee, out FunctionDeclaration? function))
         {
@@ -237,6 +213,51 @@ public sealed class AstEvaluator : IAstVisitor
         else
         {
             throw new InvalidOperationException($"Неизвестная функция '{node.Callee}'");
+        }
+    }
+
+    private void CallBuiltin(string name, RuntimeValue[] arguments, SourcePosition position)
+    {
+        switch (name)
+        {
+            case BuiltinFunctions.ReadInt:
+                _stack.Push(new RuntimeValue(ReadInt(position)));
+                break;
+            case BuiltinFunctions.ReadFloat:
+                _stack.Push(new RuntimeValue(ReadFloat(position)));
+                break;
+            case BuiltinFunctions.PrintInt:
+                _environment.Write(string.Create(CultureInfo.InvariantCulture, $"{arguments[0].AsInt}\n"));
+                break;
+            case BuiltinFunctions.PrintFloat:
+                _environment.Write(string.Create(CultureInfo.InvariantCulture, $"{arguments[0].AsFloat:R}\n"));
+                break;
+            case BuiltinFunctions.PrintBool:
+                _environment.Write(arguments[0].AsBool ? "true\n" : "false\n");
+                break;
+            case BuiltinFunctions.ToFloat:
+                _stack.Push(new RuntimeValue((double)arguments[0].AsInt));
+                break;
+            case BuiltinFunctions.ToInt:
+                _stack.Push(RuntimeOperations.ToInt(arguments[0].AsFloat, position));
+                break;
+            case BuiltinFunctions.Abs:
+                long value = arguments[0].AsInt;
+                if (value == long.MinValue)
+                {
+                    throw Error("целочисленное переполнение", position);
+                }
+
+                _stack.Push(new RuntimeValue(Math.Abs(value)));
+                break;
+            case BuiltinFunctions.Min:
+                _stack.Push(new RuntimeValue(arguments.Min(argument => argument.AsInt)));
+                break;
+            case BuiltinFunctions.Max:
+                _stack.Push(new RuntimeValue(arguments.Max(argument => argument.AsInt)));
+                break;
+            default:
+                throw new InvalidOperationException($"Вычислитель не поддерживает встроенную функцию '{name}'");
         }
     }
 
@@ -252,11 +273,10 @@ public sealed class AstEvaluator : IAstVisitor
         }
     }
 
-    // Вычисляет условие и снимает его значение со стека.
-    private bool EvaluateCondition(Expression condition)
+    private RuntimeValue Evaluate(Expression expression)
     {
-        condition.Accept(this);
-        return _stack.Pop() != 0;
+        expression.Accept(this);
+        return _stack.Pop();
     }
 
     // Обрабатывает итог выполнения тела цикла и возвращает true, если цикл должен перейти к следующей итерации.
@@ -272,12 +292,7 @@ public sealed class AstEvaluator : IAstVisitor
         return jump != LoopJump.Break;
     }
 
-    private static long FromBool(bool value)
-    {
-        return value ? 1 : 0;
-    }
-
-    private void CallFunction(FunctionDeclaration function, long[] arguments, SourcePosition position)
+    private void CallFunction(FunctionDeclaration function, RuntimeValue[] arguments, SourcePosition position)
     {
         if (_callDepth == MaxCallDepth)
         {
@@ -309,67 +324,15 @@ public sealed class AstEvaluator : IAstVisitor
         return new RuntimeErrorException(description, position);
     }
 
-    // Выполняет унарную операцию.
-    private static long EvaluateUnary(UnaryExpression node, long operand)
-    {
-        try
-        {
-            return node.Operator switch
-            {
-                UnaryOperator.Negate => checked(-operand),
-                _ => throw new InvalidOperationException("Неизвестный унарный оператор"),
-            };
-        }
-        catch (OverflowException)
-        {
-            throw Error("целочисленное переполнение", node.Position);
-        }
-    }
-
-    // Выполняет бинарную арифметическую операцию или операцию сравнения.
-    private static long EvaluateBinary(BinaryExpression node, long left, long right)
-    {
-        if (node.Operator is (BinaryOperator.Divide or BinaryOperator.Remainder) && right == 0)
-        {
-            throw Error("деление на ноль", node.Position);
-        }
-
-        try
-        {
-            return node.Operator switch
-            {
-                BinaryOperator.Add => checked(left + right),
-                BinaryOperator.Subtract => checked(left - right),
-                BinaryOperator.Multiply => checked(left * right),
-                BinaryOperator.Divide => checked(left / right),
-
-                // При делителе -1 остаток всегда равен 0, а long.MinValue % -1 в .NET вызывает OverflowException.
-                BinaryOperator.Remainder => right == -1 ? 0 : left % right,
-                BinaryOperator.Equal => FromBool(left == right),
-                BinaryOperator.NotEqual => FromBool(left != right),
-                BinaryOperator.Less => FromBool(left < right),
-                BinaryOperator.LessEqual => FromBool(left <= right),
-                BinaryOperator.Greater => FromBool(left > right),
-                BinaryOperator.GreaterEqual => FromBool(left >= right),
-                _ => throw new InvalidOperationException("Неизвестный бинарный оператор"),
-            };
-        }
-        catch (OverflowException)
-        {
-            throw Error("целочисленное переполнение", node.Position);
-        }
-    }
-
-    // Читает очередную строку ввода и возвращает записанное в ней целое число.
-    private long ReadInt(SourcePosition position)
+    private string ReadInputLine(SourcePosition position)
     {
         string? line = _environment.ReadLine();
-        if (line == null)
-        {
-            throw Error("поток ввода исчерпан", position);
-        }
+        return line?.Trim(' ', '\t') ?? throw Error("поток ввода исчерпан", position);
+    }
 
-        string text = line.Trim(' ', '\t');
+    private long ReadInt(SourcePosition position)
+    {
+        string text = ReadInputLine(position);
         string digits = text.StartsWith('+') || text.StartsWith('-') ? text[1..] : text;
         if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
         {
@@ -385,10 +348,15 @@ public sealed class AstEvaluator : IAstVisitor
         return value;
     }
 
-    // Выводит число и перевод строки.
-    private void WriteInt(long value)
+    private double ReadFloat(SourcePosition position)
     {
-        // Спецификация требует перевод строки LF независимо от операционной системы.
-        _environment.Write(string.Create(CultureInfo.InvariantCulture, $"{value}\n"));
+        string text = ReadInputLine(position);
+        const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
+        if (text.Contains('\0') || !double.TryParse(text, styles, CultureInfo.InvariantCulture, out double value) || !double.IsFinite(value))
+        {
+            throw Error("ожидается конечное число типа float", position);
+        }
+
+        return value;
     }
 }
