@@ -11,6 +11,11 @@ public sealed class VariablePass : AbstractPass
 {
     private readonly Stack<Dictionary<string, IVariableDeclaration>> _scopes = new();
 
+    public VariablePass(SemanticErrors errors)
+        : base(errors)
+    {
+    }
+
     public override void Visit(FunctionDeclaration node)
     {
         // Параметры и верхний уровень тела функции образуют одну область, поэтому тело обходится без собственной области.
@@ -70,12 +75,13 @@ public sealed class VariablePass : AbstractPass
     {
         if (!_scopes.Peek().TryAdd(declaration.Name, declaration))
         {
-            throw new SemanticException($"повторное объявление '{declaration.Name}' в этой области", position);
+            Errors.Report($"повторное объявление '{declaration.Name}' в этой области", position);
         }
     }
 
     // Ищет ближайшее видимое объявление: стек перебирается от внутренней области к внешней.
-    private IVariableDeclaration Resolve(string name, SourcePosition position)
+    // Для неизвестного имени записывает нарушение и возвращает null, поэтому следующие проходы должны терпеть пустой Target.
+    private IVariableDeclaration? Resolve(string name, SourcePosition position)
     {
         foreach (Dictionary<string, IVariableDeclaration> scope in _scopes)
         {
@@ -85,6 +91,7 @@ public sealed class VariablePass : AbstractPass
             }
         }
 
-        throw new SemanticException($"неизвестная переменная '{name}'", position);
+        Errors.Report($"неизвестная переменная '{name}'", position);
+        return null;
     }
 }

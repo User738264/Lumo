@@ -14,32 +14,32 @@ public static class AstFactory
 
     public static IntLiteralExpression Literal(long value)
     {
-        return new IntLiteralExpression(value, DefaultPosition);
+        return new IntLiteralExpression(value, DefaultPosition) { ResultType = DataType.Int };
     }
 
     public static BoolLiteralExpression Bool(bool value)
     {
-        return new BoolLiteralExpression(value, DefaultPosition);
+        return new BoolLiteralExpression(value, DefaultPosition) { ResultType = DataType.Bool };
     }
 
-    public static VariableExpression Variable(string name)
+    public static VariableExpression Variable(string name, DataType type = DataType.Int)
     {
-        return new VariableExpression(name, DefaultPosition);
+        return new VariableExpression(name, DefaultPosition) { ResultType = type };
     }
 
     public static Parameter Parameter(string name)
     {
-        return new Parameter(name, DefaultPosition);
+        return new Parameter(name, DefaultPosition, DataType.Int);
     }
 
     public static UnaryExpression Negate(Expression operand, SourcePosition? position = null)
     {
-        return new UnaryExpression(UnaryOperator.Negate, operand, position ?? DefaultPosition);
+        return new UnaryExpression(UnaryOperator.Negate, operand, position ?? DefaultPosition) { ResultType = operand.ResultType };
     }
 
     public static VariableDeclarationStatement Declare(string name, Expression initializer)
     {
-        return new VariableDeclarationStatement(name, initializer, DefaultPosition);
+        return new VariableDeclarationStatement(name, initializer, DefaultPosition, DataType.Int);
     }
 
     public static AssignmentStatement Assign(string name, Expression value)
@@ -88,7 +88,8 @@ public static class AstFactory
         IReadOnlyList<Parameter> parameters,
         params Statement[] statements)
     {
-        return new FunctionDeclaration(name, DefaultPosition, parameters, returnsValue, Block(statements), DefaultPosition);
+        DataType returnType = returnsValue ? DataType.Int : DataType.Void;
+        return new FunctionDeclaration(name, DefaultPosition, parameters, returnType, Block(statements), DefaultPosition);
     }
 
     public static ProgramNode Program(params FunctionDeclaration[] functions)
@@ -102,12 +103,15 @@ public static class AstFactory
         Expression right,
         SourcePosition? position = null)
     {
-        return new BinaryExpression(operation, left, right, position ?? DefaultPosition);
+        DataType resultType = operation.IsComparison() || operation is BinaryOperator.And or BinaryOperator.Or
+            ? DataType.Bool
+            : left.ResultType;
+        return new BinaryExpression(operation, left, right, position ?? DefaultPosition) { ResultType = resultType };
     }
 
     public static CallExpression ReadInt(SourcePosition? position = null)
     {
-        return new CallExpression(BuiltinFunctions.ReadInt, [], position ?? DefaultPosition);
+        return new CallExpression(BuiltinFunctions.ReadInt, [], position ?? DefaultPosition) { ResultType = DataType.Int };
     }
 
     public static CallExpression PrintInt(Expression argument)
@@ -117,7 +121,7 @@ public static class AstFactory
 
     public static CallExpression Call(string callee, params Expression[] arguments)
     {
-        return new CallExpression(callee, arguments, DefaultPosition);
+        return new CallExpression(callee, arguments, DefaultPosition) { ResultType = DataType.Int };
     }
 
     public static ExpressionStatement Exec(Expression expression)

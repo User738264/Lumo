@@ -12,6 +12,11 @@ public sealed class ReturnPass : AbstractPass
 {
     private FunctionDeclaration? _function;
 
+    public ReturnPass(SemanticErrors errors)
+        : base(errors)
+    {
+    }
+
     public override void Visit(FunctionDeclaration node)
     {
         _function = node;
@@ -19,7 +24,7 @@ public sealed class ReturnPass : AbstractPass
 
         if (node.ReturnsValue && !node.Body.AlwaysReturns)
         {
-            throw new SemanticException($"в функции '{node.Name}' не на всех путях есть возврат значения", node.NamePosition);
+            Errors.Report($"в функции '{node.Name}' не на всех путях есть возврат значения", node.NamePosition);
         }
     }
 
@@ -42,12 +47,12 @@ public sealed class ReturnPass : AbstractPass
         FunctionDeclaration function = _function!;
         if (node.Value is null && function.ReturnsValue)
         {
-            throw new SemanticException("ожидается возвращаемое значение", node.Position);
+            Errors.Report("ожидается возвращаемое значение", node.Position);
         }
 
         if (node.Value is not null && !function.ReturnsValue)
         {
-            throw new SemanticException($"функция {function.Name} не возвращает значение", node.Position);
+            Errors.Report($"функция {function.Name} не возвращает значение", node.Position);
         }
 
         node.AlwaysReturns = true;

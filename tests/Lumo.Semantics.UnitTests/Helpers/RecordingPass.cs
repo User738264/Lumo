@@ -11,6 +11,11 @@ public sealed class RecordingPass : AbstractPass
     // Типы узлов в порядке посещения.
     private readonly List<string> _visited = [];
 
+    public RecordingPass()
+        : base(new SemanticErrors())
+    {
+    }
+
     public IReadOnlyList<string> Visited => _visited;
 
     public override void Visit(ProgramNode node)

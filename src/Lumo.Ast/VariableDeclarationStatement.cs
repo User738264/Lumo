@@ -5,7 +5,7 @@ namespace Lumo.Ast;
 /// <summary>Объявление локальной переменной с обязательным начальным значением.</summary>
 public sealed class VariableDeclarationStatement : Statement, IVariableDeclaration
 {
-    public VariableDeclarationStatement(string name, Expression initializer, SourcePosition position, DataType declaredType = DataType.Int)
+    public VariableDeclarationStatement(string name, Expression initializer, SourcePosition position, DataType declaredType)
         : base(position)
     {
         Name = name;

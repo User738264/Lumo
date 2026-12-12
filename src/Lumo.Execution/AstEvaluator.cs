@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 
 using Lumo.Ast;
 using Lumo.Lexing;
@@ -17,7 +19,11 @@ namespace Lumo.Execution;
 /// </summary>
 public sealed class AstEvaluator : IAstVisitor
 {
-    private const int MaxCallDepth = 128;
+    private const int MaxCallDepth = 10_000;
+
+    // Вызов функции Lumo — это рекурсия вычислителя, и на один вызов уходит от нескольких до десятков килобайт стека.
+    // Стека основного потока на такую глубину не хватает, поэтому программа выполняется в потоке с запасом.
+    private const int EvaluationStackSize = 256 * 1024 * 1024;
 
     // Стек значений вычисляемого выражения.
     private readonly Stack<RuntimeValue> _stack = new();
@@ -37,7 +43,25 @@ public sealed class AstEvaluator : IAstVisitor
     /// <summary>Выполняет программу целиком.</summary>
     public void Execute(ProgramNode program)
     {
-        program.Accept(this);
+        ExceptionDispatchInfo? failure = null;
+        Thread thread = new(
+            () =>
+            {
+                try
+                {
+                    program.Accept(this);
+                }
+                catch (Exception exception)
+                {
+                    // Исключение нельзя пропустить из потока вычисления, поэтому оно передаётся вызывающему коду без изменений.
+                    failure = ExceptionDispatchInfo.Capture(exception);
+                }
+            },
+            EvaluationStackSize);
+
+        thread.Start();
+        thread.Join();
+        failure?.Throw();
     }
 
     public void Visit(ProgramNode node)
@@ -230,7 +254,7 @@ public sealed class AstEvaluator : IAstVisitor
                 _environment.Write(string.Create(CultureInfo.InvariantCulture, $"{arguments[0].AsInt}\n"));
                 break;
             case BuiltinFunctions.PrintFloat:
-                _environment.Write(string.Create(CultureInfo.InvariantCulture, $"{arguments[0].AsFloat:R}\n"));
+                _environment.Write($"{FloatFormatter.Format(arguments[0].AsFloat)}\n");
                 break;
             case BuiltinFunctions.PrintBool:
                 _environment.Write(arguments[0].AsBool ? "true\n" : "false\n");
@@ -294,7 +318,9 @@ public sealed class AstEvaluator : IAstVisitor
 
     private void CallFunction(FunctionDeclaration function, RuntimeValue[] arguments, SourcePosition position)
     {
-        if (_callDepth == MaxCallDepth)
+        // Проверка стека страхует от программ, у которых вызов вложен в очень глубокие выражения и блоки:
+        // для них стек заканчивается раньше, чем счётчик вызовов достигает предела.
+        if (_callDepth == MaxCallDepth || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
             throw Error("превышена глубина вызовов функций", position);
         }

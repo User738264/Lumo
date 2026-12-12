@@ -3,11 +3,21 @@ using Lumo.Lexing;
 
 namespace Lumo.Semantics;
 
-/// <summary>Проверяет типы операндов, аргументов и возвращаемых значений.
-/// Использует привязки имён и сигнатуры, записанные предыдущими проходами.</summary>
+/// <summary>
+/// Проход по выражениям: вычисляет атрибут ResultType каждого выражения и проверяет правила В1–В3
+/// (типы операндов операций, тип условия, соответствие типа значения типу приёмника).
+/// Использует привязки имён и сигнатуры, записанные предыдущими проходами.
+/// Выражение с неизвестным типом (имя не найдено, вызов не разобран) не порождает новых нарушений:
+/// первопричина уже записана проходом, который её нашёл.
+/// </summary>
 public sealed class ExpressionTypePass : AbstractPass
 {
     private DataType _returnType;
+
+    public ExpressionTypePass(SemanticErrors errors)
+        : base(errors)
+    {
+    }
 
     public override void Visit(FunctionDeclaration node)
     {
@@ -22,7 +32,13 @@ public sealed class ExpressionTypePass : AbstractPass
 
     public override void Visit(AssignmentStatement node)
     {
-        VisitOperand(node.Value, node.Target!.DeclaredType, node.Value.Position);
+        if (node.Target is null)
+        {
+            node.Value.Accept(this);
+            return;
+        }
+
+        VisitOperand(node.Value, node.Target.DeclaredType, node.Value.Position);
     }
 
     public override void Visit(ReturnStatement node)
@@ -61,7 +77,7 @@ public sealed class ExpressionTypePass : AbstractPass
 
     public override void Visit(VariableExpression node)
     {
-        node.ResultType = node.Target!.DeclaredType;
+        node.ResultType = node.Target?.DeclaredType ?? DataType.Unknown;
     }
 
     public override void Visit(IntLiteralExpression node)
@@ -85,13 +101,12 @@ public sealed class ExpressionTypePass : AbstractPass
         if (node.Operator == UnaryOperator.Not)
         {
             CheckType(node.Operand, DataType.Bool, node.Position);
-        }
-        else
-        {
-            RequireNumeric(node.Operand, node.Position);
+            node.ResultType = DataType.Bool;
+            return;
         }
 
-        node.ResultType = node.Operand.ResultType;
+        RequireNumeric(node.Operand, node.Position);
+        node.ResultType = IsNumeric(node.Operand.ResultType) ? node.Operand.ResultType : DataType.Unknown;
     }
 
     public override void Visit(BinaryExpression node)
@@ -113,6 +128,7 @@ public sealed class ExpressionTypePass : AbstractPass
                 break;
             default:
                 RequireNumeric(node.Left, node.Position);
+                operandType = IsNumeric(operandType) ? operandType : DataType.Unknown;
                 break;
         }
 
@@ -123,18 +139,32 @@ public sealed class ExpressionTypePass : AbstractPass
 
     public override void Visit(CallExpression node)
     {
+        // Тип вызова — единственный атрибут выражения, который берётся из сигнатуры, найденной в CallPass.
+        node.ResultType = node.Target?.ReturnType ?? DataType.Unknown;
         for (int i = 0; i < node.Arguments.Count; ++i)
         {
             Expression argument = node.Arguments[i];
-            VisitOperand(argument, node.Target!.GetParameterType(i), argument.Position);
+            if (node.Target is null)
+            {
+                argument.Accept(this);
+            }
+            else
+            {
+                VisitOperand(argument, node.Target.GetParameterType(i), argument.Position);
+            }
         }
     }
 
-    private static void RequireNumeric(Expression expression, SourcePosition position)
+    private static bool IsNumeric(DataType type)
     {
-        if (expression.ResultType is not (DataType.Int or DataType.Float))
+        return type is DataType.Int or DataType.Float;
+    }
+
+    private void RequireNumeric(Expression expression, SourcePosition position)
+    {
+        if (expression.ResultType != DataType.Unknown && !IsNumeric(expression.ResultType))
         {
-            throw TypeError(expression, "числовое значение", position);
+            ReportTypeError(expression, "числовое значение", position);
         }
     }
 
@@ -145,25 +175,26 @@ public sealed class ExpressionTypePass : AbstractPass
         CheckType(expression, expected, requiredAt);
     }
 
-    private static void CheckType(Expression expression, DataType expected, SourcePosition requiredAt)
+    private void CheckType(Expression expression, DataType expected, SourcePosition requiredAt)
     {
-        if (expression.ResultType == expected)
+        if (expression.ResultType == expected || expression.ResultType == DataType.Unknown || expected == DataType.Unknown)
         {
             return;
         }
 
-        throw TypeError(expression, $"значение типа {DescribeType(expected)}", requiredAt);
+        ReportTypeError(expression, $"значение типа {DescribeType(expected)}", requiredAt);
     }
 
     // Для вызова процедуры указываем, какая функция не возвращает значение.
-    private static SemanticException TypeError(Expression expression, string expected, SourcePosition position)
+    private void ReportTypeError(Expression expression, string expected, SourcePosition position)
     {
         if (expression is CallExpression { ResultType: DataType.Void } call)
         {
-            return new SemanticException($"{call.Callee} не возвращает значение", position);
+            Errors.Report($"{call.Callee} не возвращает значение", position);
+            return;
         }
 
-        return new SemanticException($"ожидается {expected}, получено значение типа {DescribeType(expression.ResultType)}", position);
+        Errors.Report($"ожидается {expected}, получено значение типа {DescribeType(expression.ResultType)}", position);
     }
 
     private static string DescribeType(DataType type)

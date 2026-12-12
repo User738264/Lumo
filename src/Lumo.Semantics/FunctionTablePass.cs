@@ -12,7 +12,8 @@ public sealed class FunctionTablePass : AbstractPass
 {
     private readonly FunctionTable _functions;
 
-    public FunctionTablePass(FunctionTable functions)
+    public FunctionTablePass(FunctionTable functions, SemanticErrors errors)
+        : base(errors)
     {
         _functions = functions;
     }
@@ -31,12 +32,13 @@ public sealed class FunctionTablePass : AbstractPass
     {
         if (BuiltinFunctions.IsBuiltin(function.Name))
         {
-            throw new SemanticException($"нельзя изменить объявление встроенной функции '{function.Name}'", function.NamePosition);
+            Errors.Report($"нельзя изменить объявление встроенной функции '{function.Name}'", function.NamePosition);
+            return;
         }
 
         if (!_functions.TryAdd(function))
         {
-            throw new SemanticException($"повторное объявление функции '{function.Name}'", function.NamePosition);
+            Errors.Report($"повторное объявление функции '{function.Name}'", function.NamePosition);
         }
     }
 
@@ -46,12 +48,13 @@ public sealed class FunctionTablePass : AbstractPass
         if (main is null)
         {
             SourcePosition position = program.Functions.Count > 0 ? program.Functions[0].NamePosition : program.Position;
-            throw new SemanticException($"ожидается функция {EntryPoint.Name}", position);
+            Errors.Report($"ожидается функция {EntryPoint.Name}", position);
+            return;
         }
 
         if (main.Parameters.Count != 0 || main.ReturnsValue)
         {
-            throw new SemanticException($"точка входа должна иметь вид func {EntryPoint.Name}()", main.NamePosition);
+            Errors.Report($"точка входа должна иметь вид func {EntryPoint.Name}()", main.NamePosition);
         }
     }
 }

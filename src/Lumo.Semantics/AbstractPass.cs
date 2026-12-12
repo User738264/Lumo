@@ -10,6 +10,14 @@ namespace Lumo.Semantics;
 /// </summary>
 public abstract class AbstractPass : IAstVisitor
 {
+    protected AbstractPass(SemanticErrors errors)
+    {
+        Errors = errors;
+    }
+
+    /// <summary>Накопитель, в который проход записывает найденные нарушения правил.</summary>
+    protected SemanticErrors Errors { get; }
+
     /// <summary>Выполняет проход по всему дереву программы.</summary>
     public void Run(ProgramNode program)
     {

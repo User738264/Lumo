@@ -9,17 +9,6 @@ public sealed class FunctionDeclaration : Declaration, IFunctionSignature
         string name,
         SourcePosition namePosition,
         IReadOnlyList<Parameter> parameters,
-        bool returnsValue,
-        BlockStatement body,
-        SourcePosition position)
-        : this(name, namePosition, parameters, returnsValue ? DataType.Int : DataType.Void, body, position)
-    {
-    }
-
-    public FunctionDeclaration(
-        string name,
-        SourcePosition namePosition,
-        IReadOnlyList<Parameter> parameters,
         DataType returnType,
         BlockStatement body,
         SourcePosition position)

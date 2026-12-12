@@ -20,7 +20,10 @@ public class BooleanAndNumericTests
         { "print_bool(9007199254740993 != 9007199254740992);", "", "true\n" },
         { "print_int(to_int(to_float(9007199254740993)));", "", "9007199254740992\n" },
         { "print_float(read_float() + read_float());", "+.5\n01.\n", "1.5\n" },
-        { "print_float(read_float() + 1.25e1); print_float(2E-1);", " \t-3.5e+0\t\n", "9\n0.2\n" },
+        { "print_float(read_float() + 1.25e1); print_float(2E-1);", " \t-3.5e+0\t\n", "9.0\n0.2\n" },
+        { "print_float(2.0); print_float(-0.0); print_float(0.1 + 0.2);", "", "2.0\n-0.0\n0.30000000000000004\n" },
+        { "print_float(1e20); print_float(1.5e-7); print_float(1e-5); print_float(0.0001);", "", "1.0E+20\n1.5E-7\n1.0E-5\n0.0001\n" },
+        { "print_float(read_float()); print_float(read_float());", "1e-7\n123456.0\n", "1.0E-7\n123456.0\n" },
     };
 
     public static TheoryData<string, string> InvalidBodies() => new()
@@ -45,7 +48,7 @@ public class BooleanAndNumericTests
         { "print_int(to_int(true));", "Строка 3, столбец 22: ожидается значение типа float, получено значение типа bool" },
         { "print_float(to_float(false));", "Строка 3, столбец 26: ожидается значение типа int, получено значение типа bool" },
         { "print_float(to_float(0.5));", "Строка 3, столбец 26: ожидается значение типа int, получено значение типа float" },
-        { "print_bool(to_int(1));", "Строка 3, столбец 23: ожидается значение типа float, получено значение типа int" },
+        { "print_int(to_int(1));", "Строка 3, столбец 22: ожидается значение типа float, получено значение типа int" },
         { "print_float(false + true);", "Строка 3, столбец 23: ожидается числовое значение, получено значение типа bool" },
         { "print_float(-true);", "Строка 3, столбец 17: ожидается числовое значение, получено значение типа bool" },
         { "print_float(to_float());", "Строка 3, столбец 17: функция to_float ожидает аргументов: 1" },

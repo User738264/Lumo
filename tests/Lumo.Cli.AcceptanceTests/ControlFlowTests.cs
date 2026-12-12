@@ -154,6 +154,49 @@ public class ControlFlowTests
     }
 
     [Fact]
+    public void Recursion_thousands_of_calls_deep_completes()
+    {
+        const string source = """
+            func sum_to(n: int) -> int {
+                if (n == 0) { return 0; }
+                return n + sum_to(n - 1);
+            }
+            func main() { print_int(sum_to(5000)); }
+            """;
+
+        CliResult result = CliRunner.RunProgram(source, "");
+
+        Assert.Equal(new CliResult(0, "12502500\n", ""), result);
+    }
+
+    [Fact]
+    public void Unbounded_recursion_inside_deeply_nested_statements_stops_with_a_language_error()
+    {
+        const string source = """
+            func down(n: int) -> int {
+                for (var i: int = 0; i < 1; i = i + 1) {
+                    while (true) {
+                        {
+                            {
+                                if (n >= 0 && (n % 2 == 0 || n % 2 == 1)) {
+                                    return 1 + (2 * (3 + (4 * (5 + down(n + 1)))));
+                                }
+                            }
+                        }
+                    }
+                }
+                return 0;
+            }
+            func main() { print_int(down(0)); }
+            """;
+
+        CliResult result = CliRunner.RunProgram(source, "");
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("глубина вызовов", result.Error);
+    }
+
+    [Fact]
     public void Loop_that_never_ends_can_be_left_by_a_runtime_error_without_losing_output()
     {
         const string source = "func main() { var i: int = 1; while (true) { print_int(i); i = i * 1000000000; } }";

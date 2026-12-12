@@ -52,17 +52,17 @@ public class SemanticErrorTests
             { "func main() {\n    print_int(1);\n    var size: int = 5;\n    var size: int = 6;\n}", "Строка 4, столбец 9: повторное объявление 'size' в этой области" },
             { "func area(width: int, height: int) -> int {\n    var width: int = height;\n    return width;\n}\n\nfunc main() {\n    print_int(area(1, 2));\n}", "Строка 2, столбец 9: повторное объявление 'width' в этой области" },
 
-            // В1: процедура не даёт значения и не может быть операндом, аргументом, инициализатором, присваиваемым или возвращаемым.
+            // В1 и В3: процедура не даёт значения и не может быть операндом, аргументом, инициализатором, присваиваемым или возвращаемым.
             { "func main() {\n    print_int(1);\n    print_int(print_int(2) + 3);\n}", "Строка 3, столбец 28: print_int не возвращает значение" },
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc main() {\n    print_int(1);\n    var result: int = report(2);\n}", "Строка 7, столбец 23: report не возвращает значение" },
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc main() {\n    var result: int = 0;\n    print_int(1);\n    result = report(2);\n}", "Строка 8, столбец 14: report не возвращает значение" },
             { "func report(x: int) {\n    print_int(x);\n}\n\nfunc twice(x: int) -> int {\n    return report(x);\n}\n\nfunc main() {\n    print_int(twice(1));\n}", "Строка 6, столбец 12: report не возвращает значение" },
 
-            // Булев результат нельзя присвоить переменной типа int или использовать в арифметике.
+            // В3 и В1: булев результат нельзя присвоить переменной типа int или использовать в арифметике.
             { "func main() {\n    print_int(1);\n    var flag: int = 1 < 2;\n}", "Строка 3, столбец 23: ожидается значение типа int, получено значение типа bool" },
             { "func main() {\n    print_int(1);\n    print_int((1 < 2) + 1);\n}", "Строка 3, столбец 23: ожидается числовое значение, получено значение типа bool" },
 
-            // В1: типы аргумента и возвращаемого значения проверяются по объявлению функции.
+            // В3: типы аргумента и возвращаемого значения проверяются по объявлению функции.
             { "func f(x: float, b: bool) {}\nfunc main() {\n    print_int(1);\n    f(1.0, 0);\n}", "Строка 4, столбец 12: ожидается значение типа bool, получено значение типа int" },
             { "func f() -> float {\n    return true;\n}\nfunc main() { print_int(1); }", "Строка 2, столбец 12: ожидается значение типа float, получено значение типа bool" },
 
@@ -99,5 +99,20 @@ public class SemanticErrorTests
         CliResult result = CliRunner.RunProgram(source, "5\n");
 
         Assert.Equal(CliResult.Failure("", "Строка 1, столбец 48: неизвестная переменная 'missing'"), result);
+    }
+
+    [Fact]
+    public void Reports_the_violation_that_comes_first_in_the_source_when_several_rules_are_broken()
+    {
+        const string source = """
+            func main() {
+                var a: int = 1.5;
+                print_int(missing);
+            }
+            """;
+
+        CliResult result = CliRunner.RunProgram(source, "");
+
+        Assert.Equal(CliResult.Failure("", "Строка 2, столбец 18: ожидается значение типа int, получено значение типа float"), result);
     }
 }

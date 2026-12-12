@@ -10,18 +10,22 @@ public static class SemanticAnalyzer
 {
     /// <summary>
     /// Проверяет программу и записывает в её узлы вычисленные атрибуты.
-    /// При нарушении правил языка выбрасывает SemanticException.
+    /// При нарушении правил языка выбрасывает SemanticException для нарушения, которое стоит в тексте раньше остальных.
     /// </summary>
     public static void Analyze(ProgramNode program)
     {
+        SemanticErrors errors = new();
         FunctionTable functions = new();
 
         // Порядок важен: проходы читают атрибуты и таблицу, которые записали предыдущие.
-        new FunctionTablePass(functions).Run(program);
-        new VariablePass().Run(program);
-        new CallPass(functions).Run(program);
-        new ExpressionTypePass().Run(program);
-        new LoopPass().Run(program);
-        new ReturnPass().Run(program);
+        // Каждый проход после нарушения продолжает работу, поэтому выполняются все проходы.
+        new FunctionTablePass(functions, errors).Run(program);
+        new VariablePass(errors).Run(program);
+        new CallPass(functions, errors).Run(program);
+        new ExpressionTypePass(errors).Run(program);
+        new LoopPass(errors).Run(program);
+        new ReturnPass(errors).Run(program);
+
+        errors.ThrowFirstIfAny();
     }
 }

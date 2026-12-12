@@ -11,6 +11,11 @@ public sealed class LoopPass : AbstractPass
 {
     private int _loopDepth;
 
+    public LoopPass(SemanticErrors errors)
+        : base(errors)
+    {
+    }
+
     public override void Visit(WhileStatement node)
     {
         ++_loopDepth;
@@ -39,7 +44,7 @@ public sealed class LoopPass : AbstractPass
     {
         if (_loopDepth == 0)
         {
-            throw new SemanticException($"{keyword} допустим только внутри цикла", statement.Position);
+            Errors.Report($"{keyword} допустим только внутри цикла", statement.Position);
         }
     }
 }

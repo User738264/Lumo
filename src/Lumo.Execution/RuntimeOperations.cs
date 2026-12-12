@@ -13,7 +13,7 @@ internal static class RuntimeOperations
             return node.Operator switch
             {
                 UnaryOperator.Not => new RuntimeValue(!operand.AsBool),
-                UnaryOperator.Negate when operand.Type == DataType.Float => new RuntimeValue(-operand.AsFloat),
+                UnaryOperator.Negate when StaticTypeOf(node.Operand) == DataType.Float => new RuntimeValue(-operand.AsFloat),
                 UnaryOperator.Negate => new RuntimeValue(checked(-operand.AsInt)),
                 _ => throw new InvalidOperationException("Неизвестный унарный оператор"),
             };
@@ -28,7 +28,7 @@ internal static class RuntimeOperations
     {
         if (node.Operator.IsComparison())
         {
-            int order = left.Type switch
+            int order = StaticTypeOf(node.Left) switch
             {
                 DataType.Int => left.AsInt.CompareTo(right.AsInt),
                 DataType.Float => left.AsFloat.CompareTo(right.AsFloat),
@@ -48,7 +48,7 @@ internal static class RuntimeOperations
             return new RuntimeValue(result);
         }
 
-        return left.Type == DataType.Float
+        return StaticTypeOf(node.Left) == DataType.Float
             ? FloatArithmetic(node, left.AsFloat, right.AsFloat)
             : IntArithmetic(node, left.AsInt, right.AsInt);
     }
@@ -63,6 +63,14 @@ internal static class RuntimeOperations
         {
             throw new RuntimeErrorException("результат преобразования вне диапазона int", position);
         }
+    }
+
+    // Тип операнда берётся из атрибута ResultType, который записал семантический анализ.
+    private static DataType StaticTypeOf(Expression expression)
+    {
+        return expression.ResultType != DataType.Unknown
+            ? expression.ResultType
+            : throw new InvalidOperationException("Семантический анализ не вычислил тип выражения");
     }
 
     private static RuntimeValue IntArithmetic(BinaryExpression node, long left, long right)
