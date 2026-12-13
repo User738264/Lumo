@@ -3,8 +3,8 @@ using Lumo.Lexing;
 namespace Lumo.Ast;
 
 /// <summary>
-/// Применение бинарного оператора (правила comparison_expression, additive_expression и multiplicative_expression).
-/// Позиция узла — позиция знака операции.
+/// Применение бинарного оператора (правила expression, and_expression, comparison_expression,
+/// additive_expression и multiplicative_expression). Позиция узла — позиция знака операции.
 /// </summary>
 public sealed class BinaryExpression : Expression
 {

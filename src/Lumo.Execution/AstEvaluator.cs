@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Runtime.ExceptionServices;
 
 using Lumo.Ast;
 using Lumo.Lexing;
@@ -21,10 +20,6 @@ public sealed class AstEvaluator : IAstVisitor
 {
     private const int MaxCallDepth = 10_000;
 
-    // Вызов функции Lumo — это рекурсия вычислителя, и на один вызов уходит от нескольких до десятков килобайт стека.
-    // Стека основного потока на такую глубину не хватает, поэтому программа выполняется в потоке с запасом.
-    private const int EvaluationStackSize = 256 * 1024 * 1024;
-
     // Стек значений вычисляемого выражения.
     private readonly Stack<RuntimeValue> _stack = new();
 
@@ -40,28 +35,10 @@ public sealed class AstEvaluator : IAstVisitor
         _environment = environment;
     }
 
-    /// <summary>Выполняет программу целиком.</summary>
+    /// <summary>Выполняет программу целиком в потоке с большим стеком: глубокая рекурсия программы не должна исчерпать стек.</summary>
     public void Execute(ProgramNode program)
     {
-        ExceptionDispatchInfo? failure = null;
-        Thread thread = new(
-            () =>
-            {
-                try
-                {
-                    program.Accept(this);
-                }
-                catch (Exception exception)
-                {
-                    // Исключение нельзя пропустить из потока вычисления, поэтому оно передаётся вызывающему коду без изменений.
-                    failure = ExceptionDispatchInfo.Capture(exception);
-                }
-            },
-            EvaluationStackSize);
-
-        thread.Start();
-        thread.Join();
-        failure?.Throw();
+        LargeStackRunner.Run(() => program.Accept(this));
     }
 
     public void Visit(ProgramNode node)

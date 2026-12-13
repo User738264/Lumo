@@ -118,7 +118,7 @@ public class AstEvaluatorControlFlowTests
     [Fact]
     public void While_repeats_body_while_condition_holds()
     {
-        // var i = 1; var sum = 0; while (i <= 4) { sum = sum + i; i = i + 1; } print(sum);
+        // Цикл суммирует числа от 1 до 4 и после выхода печатает сумму.
         ProgramNode program = ProgramOf(
             Declare("i", Literal(1)),
             Declare("sum", Literal(0)),
@@ -169,7 +169,7 @@ public class AstEvaluatorControlFlowTests
     [Fact]
     public void For_runs_initializer_once_and_step_after_each_iteration()
     {
-        // for (var i = 0; i < 3; i = i + 1) { print(i); }
+        // Цикл for печатает счётчик от 0 до 2: инициализация выполняется один раз, шаг — после каждой итерации.
         ProgramNode program = ProgramOf(
             For(
                 Declare("i", Literal(0)),
@@ -257,7 +257,7 @@ public class AstEvaluatorControlFlowTests
     [Fact]
     public void Break_inside_nested_block_and_branch_leaves_the_loop()
     {
-        // while (true) { { if (true) { break; } } print(9); }
+        // Бесконечный цикл, в котором break стоит во вложенном блоке внутри ветвления; печать после блока не выполняется.
         ProgramNode program = ProgramOf(
             While(
                 Bool(true),
@@ -275,7 +275,7 @@ public class AstEvaluatorControlFlowTests
     [Fact]
     public void Continue_skips_rest_of_while_body()
     {
-        // var i = 0; while (i < 4) { i = i + 1; if (i == 2) { continue; } print(i); }
+        // Цикл while печатает значения счётчика от 1 до 4, кроме 2: при i == 2 остаток тела пропускается.
         ProgramNode program = ProgramOf(
             Declare("i", Literal(0)),
             While(
@@ -313,7 +313,7 @@ public class AstEvaluatorControlFlowTests
     [Fact]
     public void Break_leaves_only_the_innermost_loop()
     {
-        // for (var j = 0; j < 2; j = j + 1) { while (true) { print(j); break; } }
+        // Внешний цикл for выполняет два оборота; break во внутреннем while прерывает только его.
         ProgramNode program = ProgramOf(
             For(
                 Declare("j", Literal(0)),
@@ -382,7 +382,7 @@ public class AstEvaluatorControlFlowTests
     [Fact]
     public void Calls_itself_recursively_with_own_parameters()
     {
-        // func fact(n) -> int { if (n <= 1) { return 1; } return n * fact(n - 1); }
+        // Факториал: функция при n > 1 вызывает сама себя с уменьшенным параметром, у каждого вызова свой n.
         FunctionDeclaration factorial = Function(
             "fact",
             true,

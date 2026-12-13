@@ -8,11 +8,27 @@ namespace Lumo.Parsing;
 /// </summary>
 public sealed class Parser
 {
+    // Предельная вложенность блоков, скобок, вызовов, унарных операторов и цепочек else if.
+    // Следующие проходы обходят дерево рекурсивно, поэтому без ограничения глубокая вложенность переполнила бы стек.
+    private const int MaxNestingDepth = 10_000;
+
+    // Предельное число операторов в одном выражении. Цепочка a + b + c + ... даёт левовложенное дерево такой же высоты.
+    private const int MaxOperatorsInExpression = 100_000;
+
     // Лексер, из которого парсер по одному получает токены.
     private readonly Lexer _lexer;
 
     // Текущий токен — первый ещё не разобранный.
     private Token _current;
+
+    // Текущая вложенность. После первой ошибки разбор прекращается, поэтому при ошибке счётчик не восстанавливается.
+    private int _nestingDepth;
+
+    // Число вложенных вызовов ParseExpression: ноль означает, что начинается новое выражение верхнего уровня.
+    private int _expressionLevel;
+
+    // Число операторов, уже разобранных в текущем выражении верхнего уровня.
+    private int _operatorCount;
 
     public Parser(string source)
     {
@@ -85,6 +101,7 @@ public sealed class Parser
     private BlockStatement ParseBlock()
     {
         Token openBrace = Expect(TokenType.LeftBrace);
+        EnterNesting(openBrace);
         List<Statement> statements = [];
         while (_current.Type is not (TokenType.RightBrace or TokenType.EndOfFile))
         {
@@ -92,6 +109,7 @@ public sealed class Parser
         }
 
         Expect(TokenType.RightBrace);
+        LeaveNesting();
         return new BlockStatement(statements, openBrace.Position);
     }
 
@@ -171,6 +189,7 @@ public sealed class Parser
     private IfStatement ParseIfStatement()
     {
         Token keyword = Advance();
+        EnterNesting(keyword);
         Expression condition = ParseCondition();
         BlockStatement thenBranch = ParseBlock();
         Statement? elseBranch = null;
@@ -180,6 +199,7 @@ public sealed class Parser
             elseBranch = _current.Type == TokenType.KeywordIf ? ParseIfStatement() : ParseBlock();
         }
 
+        LeaveNesting();
         return new IfStatement(condition, thenBranch, elseBranch, keyword.Position);
     }
 
@@ -238,13 +258,23 @@ public sealed class Parser
     // Разбирает выражение (правило expression).
     private Expression ParseExpression()
     {
+        if (_expressionLevel == 0)
+        {
+            _operatorCount = 0;
+        }
+
+        ++_expressionLevel;
+        EnterNesting(_current);
         Expression left = ParseAndExpression();
         while (_current.Type == TokenType.Or)
         {
             Token operation = Advance();
+            CountOperator(operation);
             left = new BinaryExpression(BinaryOperator.Or, left, ParseAndExpression(), operation.Position);
         }
 
+        LeaveNesting();
+        --_expressionLevel;
         return left;
     }
 
@@ -254,6 +284,7 @@ public sealed class Parser
         while (_current.Type == TokenType.And)
         {
             Token operation = Advance();
+            CountOperator(operation);
             left = new BinaryExpression(BinaryOperator.And, left, ParseComparisonExpression(), operation.Position);
         }
 
@@ -265,14 +296,19 @@ public sealed class Parser
     private Expression ParseComparisonExpression()
     {
         Expression left = ParseAdditiveExpression();
-        if (_current.Type is not (TokenType.Equal or TokenType.NotEqual or TokenType.Less
-            or TokenType.LessEqual or TokenType.Greater or TokenType.GreaterEqual))
+        if (!IsComparisonOperator(_current.Type))
         {
             return left;
         }
 
         Token operation = Advance();
+        CountOperator(operation);
         Expression right = ParseAdditiveExpression();
+        if (IsComparisonOperator(_current.Type))
+        {
+            throw Error("сравнения нельзя объединять в цепочку: используйте скобки или '&&'", _current);
+        }
+
         return new BinaryExpression(ToBinaryOperator(operation.Type), left, right, operation.Position);
     }
 
@@ -283,6 +319,7 @@ public sealed class Parser
         while (_current.Type is TokenType.Plus or TokenType.Minus)
         {
             Token operation = Advance();
+            CountOperator(operation);
             Expression right = ParseMultiplicativeExpression();
             left = new BinaryExpression(ToBinaryOperator(operation.Type), left, right, operation.Position);
         }
@@ -297,6 +334,7 @@ public sealed class Parser
         while (_current.Type is TokenType.Star or TokenType.Slash or TokenType.Percent)
         {
             Token operation = Advance();
+            CountOperator(operation);
             Expression right = ParseUnaryExpression();
             left = new BinaryExpression(ToBinaryOperator(operation.Type), left, right, operation.Position);
         }
@@ -313,7 +351,10 @@ public sealed class Parser
         }
 
         Token operation = Advance();
+        CountOperator(operation);
+        EnterNesting(operation);
         Expression operand = ParseUnaryExpression();
+        LeaveNesting();
         UnaryOperator unary = operation.Type == TokenType.Minus ? UnaryOperator.Negate : UnaryOperator.Not;
         return new UnaryExpression(unary, operand, operation.Position);
     }
@@ -371,6 +412,35 @@ public sealed class Parser
         }
 
         return arguments;
+    }
+
+    private static bool IsComparisonOperator(TokenType type)
+    {
+        return type is TokenType.Equal or TokenType.NotEqual or TokenType.Less
+            or TokenType.LessEqual or TokenType.Greater or TokenType.GreaterEqual;
+    }
+
+    // Учитывает вход в вложенную конструкцию и сообщает об ошибке, если вложенность превышает предел.
+    private void EnterNesting(Token token)
+    {
+        if (++_nestingDepth > MaxNestingDepth)
+        {
+            throw Error($"превышена допустимая вложенность: не более {MaxNestingDepth} уровней", token);
+        }
+    }
+
+    private void LeaveNesting()
+    {
+        --_nestingDepth;
+    }
+
+    // Учитывает ещё один оператор в текущем выражении и сообщает об ошибке, если их слишком много.
+    private void CountOperator(Token operation)
+    {
+        if (++_operatorCount > MaxOperatorsInExpression)
+        {
+            throw Error($"в выражении слишком много операторов: допустимо не более {MaxOperatorsInExpression}", operation);
+        }
     }
 
     // Возвращает бинарный оператор AST для токена арифметической операции или операции сравнения.

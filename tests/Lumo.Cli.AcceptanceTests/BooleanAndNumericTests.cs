@@ -24,6 +24,10 @@ public class BooleanAndNumericTests
         { "print_float(2.0); print_float(-0.0); print_float(0.1 + 0.2);", "", "2.0\n-0.0\n0.30000000000000004\n" },
         { "print_float(1e20); print_float(1.5e-7); print_float(1e-5); print_float(0.0001);", "", "1.0E+20\n1.5E-7\n1.0E-5\n0.0001\n" },
         { "print_float(read_float()); print_float(read_float());", "1e-7\n123456.0\n", "1.0E-7\n123456.0\n" },
+
+        // Границы записи без показателя: от 1e-4 включительно до 1e17 не включая.
+        { "print_float(1e16); print_float(1e17); print_float(12345678901234568.0); print_float(123.0e15);", "", "10000000000000000.0\n1.0E+17\n12345678901234568.0\n1.23E+17\n" },
+        { "print_float(0.0001); print_float(0.00009999); print_float(-0.00012345); print_float(-1.5e-7);", "", "0.0001\n9.999E-5\n-0.00012345\n-1.5E-7\n" },
     };
 
     public static TheoryData<string, string> InvalidBodies() => new()

@@ -6,15 +6,21 @@ namespace Lumo.Cli.AcceptanceTests;
 
 public class CommandLineTests
 {
-    public static TheoryData<string> UnreadablePaths()
+    public static TheoryData<string, string> UnreadablePaths()
     {
-        return new TheoryData<string>
+        string missingPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(), "missing.lumo");
+        string directoryPath = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
+        return new TheoryData<string, string>
         {
             // Файл не существует.
-            Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(), "missing.lumo"),
+            { missingPath, $"файл '{missingPath}' не найден" },
+
+            // Вместо файла указан каталог, который нельзя прочитать как файл. Завершающий разделитель убран:
+            // с ним Windows считает путь несуществующим файлом, а не каталогом.
+            { directoryPath, $"нет доступа к файлу '{directoryPath}'" },
 
             // Путь пуст и не может быть открыт.
-            "",
+            { "", "не удалось прочитать файл ''" },
         };
     }
 
@@ -28,13 +34,10 @@ public class CommandLineTests
 
     [Theory]
     [MemberData(nameof(UnreadablePaths))]
-    public void Reports_unreadable_file(string path)
+    public void Reports_unreadable_file(string path, string expectedError)
     {
         CliResult result = CliRunner.RunCommand([path], "");
 
-        // Текст сообщения формирует .NET, поэтому проверяется только его наличие.
-        Assert.Equal(1, result.ExitCode);
-        Assert.Empty(result.Output);
-        Assert.NotEmpty(result.Error);
+        Assert.Equal(CliResult.Failure("", expectedError), result);
     }
 }

@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Lumo.Semantics.UnitTests;
 
-public class SemanticErrorTests
+public class SemanticRuleViolationTests
 {
     public static TheoryData<string, string, int> FunctionErrors()
     {

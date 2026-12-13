@@ -9,20 +9,28 @@ public static class BuiltinFunctions
     /// <summary>Функция вывода целого числа; значения не возвращает.</summary>
     public const string PrintInt = "print_int";
 
+    /// <summary>Функция ввода вещественного числа.</summary>
     public const string ReadFloat = "read_float";
 
+    /// <summary>Функция вывода вещественного числа; значения не возвращает.</summary>
     public const string PrintFloat = "print_float";
 
+    /// <summary>Функция вывода логического значения; значения не возвращает.</summary>
     public const string PrintBool = "print_bool";
 
+    /// <summary>Явное преобразование целого числа в вещественное.</summary>
     public const string ToFloat = "to_float";
 
+    /// <summary>Явное преобразование вещественного числа в целое с отбрасыванием дробной части.</summary>
     public const string ToInt = "to_int";
 
+    /// <summary>Модуль целого числа.</summary>
     public const string Abs = "abs";
 
+    /// <summary>Наименьшее из целых чисел; принимает одно или несколько аргументов.</summary>
     public const string Min = "min";
 
+    /// <summary>Наибольшее из целых чисел; принимает одно или несколько аргументов.</summary>
     public const string Max = "max";
 
     private static readonly IReadOnlyDictionary<string, BuiltinFunctionDescriptor> Functions =
@@ -40,8 +48,10 @@ public static class BuiltinFunctions
             [Max] = new(Max, 1, null, DataType.Int, DataType.Int),
         };
 
+    /// <summary>Проверяет, что имя принадлежит встроенной функции.</summary>
     public static bool IsBuiltin(string name) => Functions.ContainsKey(name);
 
+    /// <summary>Возвращает описание встроенной функции по имени.</summary>
     public static bool TryGet(string name, out BuiltinFunctionDescriptor descriptor)
     {
         return Functions.TryGetValue(name, out descriptor!);

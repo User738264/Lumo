@@ -19,17 +19,40 @@ public static class Program
             return 1;
         }
 
+        string path = args[0];
+        string text;
         try
         {
-            string text = SourceFile.ReadAllText(args[0]);
+            text = SourceFile.ReadAllText(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or ArgumentException or NotSupportedException)
+        {
+            // Тексты исключений ввода-вывода формирует .NET на английском, поэтому сообщение составляется здесь.
+            error.WriteLine(DescribeReadFailure(path, exception));
+            return 1;
+        }
+
+        try
+        {
             Interpreter.Run(text, new TextStreamEnvironment(input, output));
             return 0;
         }
         catch (Exception exception) when (exception is LexicalErrorException or CompilationException
-            or SemanticException or RuntimeErrorException or IOException or UnauthorizedAccessException or ArgumentException)
+            or SemanticException or RuntimeErrorException)
         {
             error.WriteLine(exception.Message);
             return 1;
         }
+    }
+
+    private static string DescribeReadFailure(string path, Exception exception)
+    {
+        return exception switch
+        {
+            FileNotFoundException or DirectoryNotFoundException => $"файл '{path}' не найден",
+            UnauthorizedAccessException => $"нет доступа к файлу '{path}'",
+            _ => $"не удалось прочитать файл '{path}'",
+        };
     }
 }
