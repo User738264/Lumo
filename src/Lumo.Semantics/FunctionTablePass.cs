@@ -33,12 +33,14 @@ public sealed class FunctionTablePass : AbstractPass
         if (BuiltinFunctions.IsBuiltin(function.Name))
         {
             Errors.Report($"нельзя изменить объявление встроенной функции '{function.Name}'", function.NamePosition);
+            _functions.MarkConflicting(function.Name);
             return;
         }
 
         if (!_functions.TryAdd(function))
         {
             Errors.Report($"повторное объявление функции '{function.Name}'", function.NamePosition);
+            _functions.MarkConflicting(function.Name);
         }
     }
 

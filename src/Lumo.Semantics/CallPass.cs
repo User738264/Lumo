@@ -5,7 +5,8 @@ namespace Lumo.Semantics;
 /// <summary>
 /// Проход по вызовам: проверяет правила Ф4–Ф6 (запрет вызова main, существование функции,
 /// число аргументов) и записывает в узел вызова сигнатуру функции.
-/// Если функция не найдена или число аргументов неверно, сигнатура остаётся пустой.
+/// Если функция не найдена, число аргументов неверно или объявление имени нарушает правило Ф1 или Ф2,
+/// сигнатура остаётся пустой.
 /// Требует таблицу функций, заполненную проходом FunctionTablePass.
 /// </summary>
 public sealed class CallPass : AbstractPass
@@ -29,9 +30,16 @@ public sealed class CallPass : AbstractPass
         base.Visit(node);
     }
 
-    // Возвращает сигнатуру вызываемой функции или null, если вызов нарушает правила Ф5 или Ф6.
+    // Возвращает сигнатуру вызываемой функции или null, если вызов нарушает правила Ф5 или Ф6
+    // либо вызываемую функцию нельзя определить однозначно.
     private IFunctionSignature? FindSignature(CallExpression call)
     {
+        // Нарушение в объявлении уже записано. Проверка вызова по одному из объявлений породила бы новые нарушения.
+        if (_functions.IsConflicting(call.Callee))
+        {
+            return null;
+        }
+
         if (BuiltinFunctions.TryGet(call.Callee, out BuiltinFunctionDescriptor descriptor))
         {
             return CheckBuiltinArgumentCount(call, descriptor) ? descriptor : null;
@@ -60,17 +68,11 @@ public sealed class CallPass : AbstractPass
             return true;
         }
 
-        if (descriptor.MaximumArgumentCount is null)
-        {
-            string minimum = descriptor.MinimumArgumentCount == 1 ? "один" : descriptor.MinimumArgumentCount.ToString();
-            Errors.Report($"функция {call.Callee} ожидает хотя бы {minimum} аргумент", call.Position);
-            return false;
-        }
-
-        string expected = descriptor.MaximumArgumentCount == descriptor.MinimumArgumentCount
-            ? descriptor.MinimumArgumentCount.ToString()
-            : $"хотя бы {descriptor.MinimumArgumentCount}";
-        Errors.Report($"функция {call.Callee} ожидает аргументов: {expected}", call.Position);
+        // Функции с переменным числом аргументов требуют хотя бы один, остальные — точное число.
+        string expected = descriptor.MaximumArgumentCount is null
+            ? "хотя бы один аргумент"
+            : $"аргументов: {descriptor.MinimumArgumentCount}";
+        Errors.Report($"функция {call.Callee} ожидает {expected}", call.Position);
         return false;
     }
 }

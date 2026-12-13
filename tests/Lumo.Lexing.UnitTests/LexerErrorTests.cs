@@ -36,7 +36,7 @@ public class LexerErrorTests
     {
         LexicalErrorException error = LexerRunner.Error(source);
 
-        Assert.Equal(expectedDescription, error.Description);
+        Assert.Equal(error.Position.FormatError(expectedDescription), error.Message);
     }
 
     [Fact]

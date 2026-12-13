@@ -101,6 +101,16 @@ public class ControlFlowTests
     }
 
     [Fact]
+    public void Computes_integer_square_root_of_the_largest_int()
+    {
+        TestProgram program = TestProgram.Load("integer_sqrt");
+
+        CliResult result = CliRunner.RunCommand([program.SourcePath], "9223372036854775807\n2\n4\n");
+
+        Assert.Equal(new CliResult(0, "3037000499\n1\n2\n", ""), result);
+    }
+
+    [Fact]
     public void Return_inside_loop_exits_the_function_immediately()
     {
         const string source = """

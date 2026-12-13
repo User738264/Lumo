@@ -3,23 +3,23 @@ using Lumo.Lexing;
 namespace Lumo.Parsing;
 
 /// <summary>Синтаксическая ошибка: исходный текст не соответствует грамматике языка.</summary>
-public sealed class CompilationException : Exception
+public sealed class SyntaxErrorException : Exception
 {
-    public CompilationException()
+    public SyntaxErrorException()
     {
     }
 
-    public CompilationException(string message)
+    public SyntaxErrorException(string message)
         : base(message)
     {
     }
 
-    public CompilationException(string message, Exception innerException)
+    public SyntaxErrorException(string message, Exception innerException)
         : base(message, innerException)
     {
     }
 
-    public CompilationException(string description, SourcePosition position)
+    public SyntaxErrorException(string description, SourcePosition position)
         : base(position.FormatError(description))
     {
         Position = position;

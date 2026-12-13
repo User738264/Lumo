@@ -264,6 +264,7 @@ public sealed class AstEvaluator : IAstVisitor
 
     private void ExecuteStatements(BlockStatement block)
     {
+        EnsureStack(block.Position);
         foreach (Statement statement in block.Statements)
         {
             statement.Accept(this);
@@ -276,6 +277,7 @@ public sealed class AstEvaluator : IAstVisitor
 
     private RuntimeValue Evaluate(Expression expression)
     {
+        EnsureStack(expression.Position);
         expression.Accept(this);
         return _stack.Pop();
     }
@@ -295,11 +297,9 @@ public sealed class AstEvaluator : IAstVisitor
 
     private void CallFunction(FunctionDeclaration function, RuntimeValue[] arguments, SourcePosition position)
     {
-        // Проверка стека страхует от программ, у которых вызов вложен в очень глубокие выражения и блоки:
-        // для них стек заканчивается раньше, чем счётчик вызовов достигает предела.
-        if (_callDepth == MaxCallDepth || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        if (_callDepth == MaxCallDepth)
         {
-            throw Error("превышена глубина вызовов функций", position);
+            throw CallDepthError(position);
         }
 
         CallFrame caller = _frame;
@@ -319,6 +319,21 @@ public sealed class AstEvaluator : IAstVisitor
             --_callDepth;
             _frame = caller;
         }
+    }
+
+    // Выполнение рекурсивно спускается по дереву. Если вызов вложен в очень глубокие выражения или блоки,
+    // стек заканчивается раньше, чем счётчик вызовов достигает предела, поэтому он проверяется перед каждым спуском.
+    private static void EnsureStack(SourcePosition position)
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw CallDepthError(position);
+        }
+    }
+
+    private static RuntimeErrorException CallDepthError(SourcePosition position)
+    {
+        return Error("превышена глубина вызовов функций", position);
     }
 
     // Создаёт ошибку выполнения с указанной позицией.

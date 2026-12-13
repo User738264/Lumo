@@ -4,7 +4,8 @@ func integer_sqrt(n: int) -> int {
         return n;
     }
 
-    var x: int = n;
+    // Начальное приближение не меньше корня, а сумма x + n / x не переполняется даже для наибольшего int.
+    var x: int = n / 2 + 1;
     var y: int = (x + n / x) / 2;
     while (y < x) {
         x = y;

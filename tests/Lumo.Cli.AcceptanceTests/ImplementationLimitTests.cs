@@ -8,7 +8,7 @@ namespace Lumo.Cli.AcceptanceTests;
 
 /// <summary>
 ///  Приёмочные тесты предельных размеров программы: глубокая вложенность и длинные выражения
-///  принимаются до предела, а за пределом дают ошибку компиляции вместо аварийного завершения процесса.
+///  принимаются до предела, а за пределом дают ошибку языка вместо аварийного завершения процесса.
 /// </summary>
 public class ImplementationLimitTests
 {
@@ -19,6 +19,23 @@ public class ImplementationLimitTests
     public static TheoryData<int> AcceptedTermCounts() => new() { 1_000, 100_000 };
 
     public static TheoryData<int> RejectedTermCounts() => new() { 150_000 };
+
+    public static TheoryData<string> RecursionsInsideDeepSyntax() => new()
+    {
+        "func f(n: int) -> int { return f(n + 1)" + string.Concat(Enumerable.Repeat(" + 1", 1_000)) + "; }",
+        "func f(n: int) -> int { " + new string('{', 3_000) + " return f(n + 1); " + new string('}', 3_000) + " }",
+    };
+
+    [Theory]
+    [MemberData(nameof(RecursionsInsideDeepSyntax))]
+    public void Stops_recursion_inside_deep_syntax_with_a_language_error(string function)
+    {
+        string source = function + " func main() { print_int(f(0)); }";
+
+        CliResult result = CliRunner.RunProgram(source, "");
+
+        AssertRejected(result, "превышена глубина вызовов функций");
+    }
 
     [Theory]
     [MemberData(nameof(AcceptedDepths))]

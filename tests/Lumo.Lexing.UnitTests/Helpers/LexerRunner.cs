@@ -11,7 +11,13 @@ public static class LexerRunner
     public static IReadOnlyList<Token> Tokenize(string text)
     {
         Lexer lexer = new(text);
-        return lexer.Tokenize();
+        List<Token> tokens = [lexer.NextToken()];
+        while (tokens[^1].Type != TokenType.EndOfFile)
+        {
+            tokens.Add(lexer.NextToken());
+        }
+
+        return tokens;
     }
 
     // Возвращает категории всех токенов текста, кроме токена конца файла.
@@ -39,7 +45,6 @@ public static class LexerRunner
     // Проверяет, что разбор текста завершается лексической ошибкой, и возвращает её.
     public static LexicalErrorException Error(string text)
     {
-        Lexer lexer = new(text);
-        return Assert.Throws<LexicalErrorException>(() => _ = lexer.Tokenize());
+        return Assert.Throws<LexicalErrorException>(() => _ = Tokenize(text));
     }
 }

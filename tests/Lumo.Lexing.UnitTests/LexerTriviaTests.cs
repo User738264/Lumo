@@ -130,7 +130,7 @@ public class LexerTriviaTests
     {
         LexicalErrorException error = LexerRunner.Error(source);
 
-        Assert.Equal("незакрытый блочный комментарий", error.Description);
+        Assert.Equal(error.Position.FormatError("незакрытый блочный комментарий"), error.Message);
         Assert.Equal(new SourcePosition(1, column), error.Position);
     }
 }

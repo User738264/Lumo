@@ -22,14 +22,8 @@ public sealed class LexicalErrorException : Exception
     public LexicalErrorException(string description, SourcePosition position)
         : base(position.FormatError(description))
     {
-        Description = description;
         Position = position;
     }
-
-    /// <summary>
-    ///  Описание ошибки без указания позиции.
-    /// </summary>
-    public string Description { get; } = string.Empty;
 
     /// <summary>
     ///  Позиция символа, на котором обнаружена ошибка.

@@ -38,7 +38,7 @@ public static class Program
             Interpreter.Run(text, new TextStreamEnvironment(input, output));
             return 0;
         }
-        catch (Exception exception) when (exception is LexicalErrorException or CompilationException
+        catch (Exception exception) when (exception is LexicalErrorException or SyntaxErrorException
             or SemanticException or RuntimeErrorException)
         {
             error.WriteLine(exception.Message);

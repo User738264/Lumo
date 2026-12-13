@@ -464,9 +464,9 @@ public sealed class Parser
     }
 
     // Создаёт ошибку с позицией указанного токена.
-    private static CompilationException Error(string description, Token token)
+    private static SyntaxErrorException Error(string description, Token token)
     {
-        return new CompilationException(description, token.Position);
+        return new SyntaxErrorException(description, token.Position);
     }
 
     // Описывает ожидаемый токен для сообщения об ошибке.

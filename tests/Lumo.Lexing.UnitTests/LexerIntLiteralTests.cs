@@ -63,7 +63,7 @@ public class LexerIntLiteralTests
     {
         LexicalErrorException error = LexerRunner.Error(source);
 
-        Assert.Equal(expectedDescription, error.Description);
+        Assert.Equal(error.Position.FormatError(expectedDescription), error.Message);
     }
 
     public static TheoryData<string, string> LiteralFollowedBySeparatorCases()

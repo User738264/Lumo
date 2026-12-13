@@ -205,7 +205,7 @@ public class ParserProgramTests
     [Fact]
     public void Stops_with_compilation_error_before_returning_tree()
     {
-        CompilationException error = ParserRunner.Error("func main() { 1 + ; }");
+        SyntaxErrorException error = ParserRunner.Error("func main() { 1 + ; }");
 
         Assert.Equal("Строка 1, столбец 19: ожидается число, имя или выражение в скобках", error.Message);
         Assert.Equal(new SourcePosition(1, 19), error.Position);

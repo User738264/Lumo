@@ -26,8 +26,8 @@ public static class ParserRunner
     }
 
     // Разбирает программу, которая содержит синтаксическую ошибку, и возвращает эту ошибку.
-    public static CompilationException Error(string source)
+    public static SyntaxErrorException Error(string source)
     {
-        return Assert.Throws<CompilationException>(() => Parse(source));
+        return Assert.Throws<SyntaxErrorException>(() => Parse(source));
     }
 }

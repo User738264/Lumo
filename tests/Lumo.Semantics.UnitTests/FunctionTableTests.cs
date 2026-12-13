@@ -35,6 +35,16 @@ public class FunctionTableTests
     }
 
     [Fact]
+    public void Remembers_conflicting_name()
+    {
+        FunctionTable table = new();
+
+        table.MarkConflicting("f");
+
+        Assert.True(table.IsConflicting("f"));
+    }
+
+    [Fact]
     public void Returns_null_for_unknown_function()
     {
         FunctionTable table = new();

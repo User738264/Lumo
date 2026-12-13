@@ -75,6 +75,6 @@ public class LexerIdentifierTests
 
         LexicalErrorException error = LexerRunner.Error(source);
 
-        Assert.Equal("недопустимый символ 'с'", error.Description);
+        Assert.Equal(error.Position.FormatError("недопустимый символ 'с'"), error.Message);
     }
 }

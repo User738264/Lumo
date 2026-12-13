@@ -43,7 +43,7 @@ public class LexerFloatLiteralTests
     {
         LexicalErrorException error = LexerRunner.Error("  " + text);
 
-        Assert.Equal(expectedMessage, error.Description);
+        Assert.Equal(error.Position.FormatError(expectedMessage), error.Message);
         Assert.Equal(new SourcePosition(1, 3), error.Position);
     }
 }

@@ -86,7 +86,7 @@ public class ParserErrorTests
     [MemberData(nameof(StructureErrors))]
     public void Rejects_broken_program_structure(string source, string expectedMessage, int expectedColumn)
     {
-        CompilationException error = ParserRunner.Error(source);
+        SyntaxErrorException error = ParserRunner.Error(source);
 
         Assert.Equal(expectedMessage, error.Message);
         Assert.Equal(new SourcePosition(1, expectedColumn), error.Position);
@@ -96,7 +96,7 @@ public class ParserErrorTests
     [MemberData(nameof(SyntaxErrors))]
     public void Rejects_syntax_error_in_statement(string source, string expectedMessage, int expectedColumn)
     {
-        CompilationException error = ParserRunner.Error(source);
+        SyntaxErrorException error = ParserRunner.Error(source);
 
         Assert.Equal(expectedMessage, error.Message);
         Assert.Equal(new SourcePosition(1, expectedColumn), error.Position);
@@ -106,7 +106,7 @@ public class ParserErrorTests
     [MemberData(nameof(FunctionAndStatementErrors))]
     public void Rejects_broken_function_declaration_and_statement(string source, string expectedMessage, int expectedColumn)
     {
-        CompilationException error = ParserRunner.Error(source);
+        SyntaxErrorException error = ParserRunner.Error(source);
 
         Assert.Equal(expectedMessage, error.Message);
         Assert.Equal(new SourcePosition(1, expectedColumn), error.Position);
@@ -116,7 +116,7 @@ public class ParserErrorTests
     [MemberData(nameof(BranchingAndLoopErrors))]
     public void Rejects_broken_branching_loop_and_comparison(string source, string expectedMessage, int expectedColumn)
     {
-        CompilationException error = ParserRunner.Error(source);
+        SyntaxErrorException error = ParserRunner.Error(source);
 
         Assert.Equal(expectedMessage, error.Message);
         Assert.Equal(new SourcePosition(1, expectedColumn), error.Position);
@@ -125,7 +125,7 @@ public class ParserErrorTests
     [Fact]
     public void Reports_line_and_column_of_error_on_later_line()
     {
-        CompilationException error = ParserRunner.Error("func main() {\n  1 + ;\n}");
+        SyntaxErrorException error = ParserRunner.Error("func main() {\n  1 + ;\n}");
 
         Assert.Equal("Строка 2, столбец 7: ожидается число, имя или выражение в скобках", error.Message);
         Assert.Equal(new SourcePosition(2, 7), error.Position);

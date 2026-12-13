@@ -39,25 +39,6 @@ public sealed class Lexer
     private SourcePosition CurrentPosition => new(_line, _position - _lineStart + 1);
 
     /// <summary>
-    ///  Разбивает исходный текст на токены.
-    ///  Последним элементом списка всегда является токен <see cref="TokenType.EndOfFile"/>.
-    /// </summary>
-    /// <exception cref="LexicalErrorException">Исходный текст содержит недопустимую лексему.</exception>
-    public IReadOnlyList<Token> Tokenize()
-    {
-        List<Token> tokens = [];
-        while (true)
-        {
-            Token token = NextToken();
-            tokens.Add(token);
-            if (token.Type == TokenType.EndOfFile)
-            {
-                return tokens;
-            }
-        }
-    }
-
-    /// <summary>
     ///  Выделяет очередной токен.
     ///  По достижении конца текста всегда возвращает токен <see cref="TokenType.EndOfFile"/>.
     /// </summary>
