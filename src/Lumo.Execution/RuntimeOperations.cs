@@ -52,7 +52,7 @@ internal static class RuntimeOperations
         return StaticTypeOf(node.Left) switch
         {
             DataType.Float => FloatArithmetic(node, left.AsFloat, right.AsFloat),
-            DataType.String when node.Operator == BinaryOperator.Add => new RuntimeValue(left.AsString + right.AsString),
+            DataType.String when node.Operator == BinaryOperator.Add => Concatenate(left.AsString, right.AsString, node.Position),
             DataType.Int => IntArithmetic(node, left.AsInt, right.AsInt),
             _ => throw new InvalidOperationException("Неизвестная операция над значениями"),
         };
@@ -76,6 +76,18 @@ internal static class RuntimeOperations
         return expression.ResultType != DataType.Unknown
             ? expression.ResultType
             : throw new InvalidOperationException("Семантический анализ не вычислил тип выражения");
+    }
+
+    private static RuntimeValue Concatenate(string left, string right, SourcePosition position)
+    {
+        try
+        {
+            return new RuntimeValue(left + right);
+        }
+        catch (OutOfMemoryException)
+        {
+            throw new RuntimeErrorException("недостаточно памяти для строки", position);
+        }
     }
 
     private static RuntimeValue IntArithmetic(BinaryExpression node, long left, long right)

@@ -2,6 +2,7 @@ using Lumo.Lexing;
 
 namespace Lumo.Ast;
 
+/// <summary>Создание массива: по списку элементов или по длине.</summary>
 public sealed class ArrayCreationExpression : Expression
 {
     public ArrayCreationExpression(TypeReference type, IReadOnlyList<Expression> elements, SourcePosition position)

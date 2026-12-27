@@ -4,6 +4,7 @@ using Lumo.Lexing;
 
 namespace Lumo.Execution;
 
+/// <summary>Операции над строками в скалярных значениях Unicode.</summary>
 internal static class StringOperations
 {
     public static int Length(string text) => text.EnumerateRunes().Count();

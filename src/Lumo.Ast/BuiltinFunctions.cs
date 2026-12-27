@@ -33,13 +33,28 @@ public static class BuiltinFunctions
     /// <summary>Наибольшее из целых чисел; принимает одно или несколько аргументов.</summary>
     public const string Max = "max";
 
+    /// <summary>Функция ввода строки.</summary>
     public const string ReadString = "read_string";
+
+    /// <summary>Функция вывода строки; значения не возвращает.</summary>
     public const string PrintString = "print_string";
+
+    /// <summary>Преобразование строки в целое число.</summary>
     public const string ParseInt = "parse_int";
+
+    /// <summary>Преобразование строки в вещественное число.</summary>
     public const string ParseFloat = "parse_float";
+
+    /// <summary>Преобразование числа в строку.</summary>
     public const string ToStringFunction = "to_string";
+
+    /// <summary>Длина строки или массива.</summary>
     public const string Length = "len";
+
+    /// <summary>Извлечение подстроки.</summary>
     public const string Substring = "substr";
+
+    /// <summary>Копия массива.</summary>
     public const string Copy = "copy";
 
     private static readonly IReadOnlyDictionary<string, BuiltinFunctionDescriptor> Functions =

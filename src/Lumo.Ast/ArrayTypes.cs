@@ -1,5 +1,6 @@
 namespace Lumo.Ast;
 
+/// <summary>Соответствие между типом элемента и типом массива.</summary>
 public static class ArrayTypes
 {
     public static DataType ArrayOf(this DataType element)

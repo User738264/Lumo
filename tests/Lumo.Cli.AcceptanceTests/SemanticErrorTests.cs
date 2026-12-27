@@ -16,6 +16,20 @@ public class SemanticErrorTests
     {
         return new TheoryData<string, string>
         {
+            // Т1: повторное объявление типа массива.
+            { "type A = int[];\ntype A = bool[];\n\nfunc main() {\n    print_int(1);\n}", "Строка 2, столбец 6: повторное объявление типа 'A'" },
+
+            // Т2: тип не объявлен.
+            { "func main() {\n    print_int(1);\n    var a: Absent = new Absent{};\n}", "Строка 3, столбец 12: неизвестный тип 'Absent'" },
+
+            // В3: длина нового массива имеет тип int.
+            { "type A = int[];\nfunc main() {\n    print_int(1);\n    var a: A = new A[2.0];\n}", "Строка 4, столбец 22: ожидается значение типа int, получено значение типа float" },
+
+            // В4: типы аргументов len, copy и to_string.
+            { "func main() {\n    print_int(1);\n    print_int(len(5));\n}", "Строка 3, столбец 19: ожидается строка или массив, получено значение типа int" },
+            { "func main() {\n    print_int(1);\n    copy(\"a\");\n}", "Строка 3, столбец 10: ожидается массив, получено значение типа string" },
+            { "func main() {\n    print_int(1);\n    print_string(to_string(true));\n}", "Строка 3, столбец 28: ожидается числовое значение, получено значение типа bool" },
+
             // Ф1: повторное объявление функции.
             { "func main() {\n    print_int(1);\n}\n\nfunc helper() {}\nfunc helper() {}", "Строка 6, столбец 6: повторное объявление функции 'helper'" },
 

@@ -3,6 +3,7 @@ using Lumo.Lexing;
 
 namespace Lumo.Execution;
 
+/// <summary>Массив времени выполнения с фиксированной длиной и однотипными элементами.</summary>
 internal sealed class RuntimeArray
 {
     private readonly Array _items;

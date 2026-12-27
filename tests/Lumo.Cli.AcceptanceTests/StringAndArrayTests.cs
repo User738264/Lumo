@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Text;
+
 using Lumo.Cli.AcceptanceTests.Helpers;
 
 using Xunit;
@@ -101,6 +104,28 @@ public class StringAndArrayTests
         CliResult result = CliRunner.RunProgram(source, "");
 
         Assert.Equal(new CliResult(0, "aiv7\n", ""), result);
+    }
+
+    // Интерпретатор запускается отдельным процессом с кучей в 256 МБ, чтобы тесту не требовались гигабайты памяти.
+    [Fact]
+    public void Reports_runtime_error_when_string_does_not_fit_in_memory()
+    {
+        string path = Path.GetTempFileName();
+        File.WriteAllText(path, "func main() { var s: string = \"a\"; while (true) { s = s + s; } }");
+        ProcessStartInfo start = new("dotnet", [Path.Combine(AppContext.BaseDirectory, "lumo.dll"), path])
+        {
+            RedirectStandardError = true,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+        start.Environment["DOTNET_GCHeapHardLimit"] = "0x10000000";
+
+        using Process process = Process.Start(start)!;
+        string error = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        File.Delete(path);
+
+        Assert.Equal(1, process.ExitCode);
+        Assert.Contains("недостаточно памяти для строки", error);
     }
 
     public static TheoryData<string, string> InvalidExpressions()
