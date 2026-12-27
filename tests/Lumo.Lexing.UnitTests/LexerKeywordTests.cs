@@ -19,6 +19,8 @@ public class LexerKeywordTests
             { "for", TokenType.KeywordFor },
             { "break", TokenType.KeywordBreak },
             { "continue", TokenType.KeywordContinue },
+            { "type", TokenType.KeywordType },
+            { "new", TokenType.KeywordNew },
             { "struct", TokenType.KeywordStruct },
             { "true", TokenType.KeywordTrue },
             { "false", TokenType.KeywordFalse },
@@ -47,6 +49,8 @@ public class LexerKeywordTests
             "_if",
             "if_",
             "int32",
+            "newest",
+            "Type",
 
             // Имена точки входа и встроенных функций ключевыми словами не являются.
             "main",

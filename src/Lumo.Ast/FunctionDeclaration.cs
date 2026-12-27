@@ -9,7 +9,7 @@ public sealed class FunctionDeclaration : Declaration, IFunctionSignature
         string name,
         SourcePosition namePosition,
         IReadOnlyList<Parameter> parameters,
-        DataType returnType,
+        TypeReference returnType,
         BlockStatement body,
         SourcePosition position)
         : base(position)
@@ -17,7 +17,7 @@ public sealed class FunctionDeclaration : Declaration, IFunctionSignature
         Name = name;
         NamePosition = namePosition;
         Parameters = parameters;
-        ReturnType = returnType;
+        ReturnTypeAnnotation = returnType;
         Body = body;
     }
 
@@ -28,7 +28,9 @@ public sealed class FunctionDeclaration : Declaration, IFunctionSignature
 
     public IReadOnlyList<Parameter> Parameters { get; }
 
-    public DataType ReturnType { get; }
+    public TypeReference ReturnTypeAnnotation { get; }
+
+    public DataType ReturnType => ReturnTypeAnnotation.ResolvedType;
 
     public bool ReturnsValue => ReturnType != DataType.Void;
 

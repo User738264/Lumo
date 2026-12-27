@@ -1,0 +1,9 @@
+func label(word: string, count: int) -> string {
+    return substr(word, 0, count) + " (" + to_string(len(word)) + ")";
+}
+
+func main() {
+    var word: string = read_string();
+    var count: int = parse_int(read_string());
+    print_string(label(word, count) + "\n");
+}

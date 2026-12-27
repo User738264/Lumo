@@ -20,6 +20,10 @@ public class ParserProgramTests
                 "func twice(x: int) -> int { return x * 2; } func main() { var n: int = 1; n = twice(n); return; }",
                 "func twice(x) -> int { return (* x 2); } func main { var n = 1; n = (call twice n); return; }"
             },
+            {
+                "type A = int[]; func f(a: A) -> A { (a[0]) = 1; return a; }",
+                "type A = int[]; func f(a) -> A { (index a 0) = 1; return a; }"
+            },
 
             // Несколько инструкций сохраняют порядок записи.
             { "func main() { 1; print_int(2); read_int(); }", "func main { 1; (call print_int 2); (call read_int); }" },
@@ -207,7 +211,7 @@ public class ParserProgramTests
     {
         SyntaxErrorException error = ParserRunner.Error("func main() { 1 + ; }");
 
-        Assert.Equal("Строка 1, столбец 19: ожидается число, имя или выражение в скобках", error.Message);
+        Assert.Equal("Строка 1, столбец 19: ожидается выражение", error.Message);
         Assert.Equal(new SourcePosition(1, 19), error.Position);
     }
 }

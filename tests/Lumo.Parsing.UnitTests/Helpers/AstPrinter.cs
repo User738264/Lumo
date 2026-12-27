@@ -29,6 +29,12 @@ public sealed class AstPrinter : IAstVisitor
 
     public void Visit(ProgramNode node)
     {
+        foreach (ArrayTypeDeclaration type in node.ArrayTypes)
+        {
+            type.Accept(this);
+            _builder.Append(' ');
+        }
+
         for (int i = 0; i < node.Functions.Count; ++i)
         {
             if (i > 0)
@@ -38,6 +44,51 @@ public sealed class AstPrinter : IAstVisitor
 
             node.Functions[i].Accept(this);
         }
+    }
+
+    public void Visit(ArrayTypeDeclaration node)
+    {
+        _builder.Append("type ").Append(node.Name).Append(" = ").Append(node.ElementType.ToString().ToLowerInvariant()).Append("[];");
+    }
+
+    public void Visit(StringLiteralExpression node)
+    {
+        _builder.Append('"').Append(node.Value).Append('"');
+    }
+
+    public void Visit(ArrayCreationExpression node)
+    {
+        _builder.Append("(new ").Append(node.ArrayType.Name);
+        if (node.Length is not null)
+        {
+            _builder.Append(" size ");
+            node.Length.Accept(this);
+        }
+
+        foreach (Expression element in node.Elements)
+        {
+            _builder.Append(' ');
+            element.Accept(this);
+        }
+
+        _builder.Append(')');
+    }
+
+    public void Visit(IndexExpression node)
+    {
+        _builder.Append("(index ");
+        node.Array.Accept(this);
+        _builder.Append(' ');
+        node.Index.Accept(this);
+        _builder.Append(')');
+    }
+
+    public void Visit(IndexAssignmentStatement node)
+    {
+        node.Target.Accept(this);
+        _builder.Append(" = ");
+        node.Value.Accept(this);
+        _builder.Append(';');
     }
 
     public void Visit(FunctionDeclaration node)
@@ -50,7 +101,7 @@ public sealed class AstPrinter : IAstVisitor
 
         if (node.ReturnsValue)
         {
-            _builder.Append(" -> ").Append(node.ReturnType.ToString().ToLowerInvariant());
+            _builder.Append(" -> ").Append(node.ReturnTypeAnnotation.Name ?? node.ReturnType.ToString().ToLowerInvariant());
         }
 
         _builder.Append(' ');

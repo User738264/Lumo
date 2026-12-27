@@ -95,6 +95,44 @@ public sealed class ExpressionTypePass : AbstractPass
         node.ResultType = DataType.Bool;
     }
 
+    public override void Visit(StringLiteralExpression node)
+    {
+        node.ResultType = DataType.String;
+    }
+
+    public override void Visit(ArrayCreationExpression node)
+    {
+        node.ResultType = node.ArrayType.ResolvedType;
+        if (node.Length is not null)
+        {
+            VisitOperand(node.Length, DataType.Int, node.Length.Position);
+        }
+
+        DataType elementType = node.ResultType.ElementType();
+        foreach (Expression element in node.Elements)
+        {
+            VisitOperand(element, elementType, element.Position);
+        }
+    }
+
+    public override void Visit(IndexExpression node)
+    {
+        node.Array.Accept(this);
+        node.ResultType = node.Array.ResultType.ElementType();
+        if (node.ResultType == DataType.Unknown && node.Array.ResultType != DataType.Unknown)
+        {
+            ReportTypeError(node.Array, "массив", node.Position);
+        }
+
+        VisitOperand(node.Index, DataType.Int, node.Index.Position);
+    }
+
+    public override void Visit(IndexAssignmentStatement node)
+    {
+        node.Target.Accept(this);
+        VisitOperand(node.Value, node.Target.ResultType, node.Value.Position);
+    }
+
     public override void Visit(UnaryExpression node)
     {
         node.Operand.Accept(this);
@@ -124,7 +162,8 @@ public sealed class ExpressionTypePass : AbstractPass
                 operandType = DataType.Int;
                 CheckType(node.Left, operandType, node.Position);
                 break;
-            case BinaryOperator.Equal or BinaryOperator.NotEqual when operandType == DataType.Bool:
+            case BinaryOperator.Add when operandType == DataType.String:
+            case BinaryOperator.Equal or BinaryOperator.NotEqual when operandType is DataType.Bool or DataType.String:
                 break;
             default:
                 RequireNumeric(node.Left, node.Position);
@@ -139,7 +178,6 @@ public sealed class ExpressionTypePass : AbstractPass
 
     public override void Visit(CallExpression node)
     {
-        // Тип вызова — единственный атрибут выражения, который берётся из сигнатуры, найденной в CallPass.
         node.ResultType = node.Target?.ReturnType ?? DataType.Unknown;
         for (int i = 0; i < node.Arguments.Count; ++i)
         {
@@ -152,6 +190,41 @@ public sealed class ExpressionTypePass : AbstractPass
             {
                 VisitOperand(argument, node.Target.GetParameterType(i), argument.Position);
             }
+        }
+
+        if (node.Target is BuiltinFunctionDescriptor && node.Arguments.Count == 1)
+        {
+            CheckBuiltinOperand(node, node.Arguments[0]);
+        }
+    }
+
+    private void CheckBuiltinOperand(CallExpression node, Expression argument)
+    {
+        DataType type = argument.ResultType;
+        if (type == DataType.Unknown)
+        {
+            return;
+        }
+
+        switch (node.Callee)
+        {
+            case BuiltinFunctions.Length when type != DataType.String && type.ElementType() == DataType.Unknown:
+                ReportTypeError(argument, "строка или массив", argument.Position);
+                break;
+            case BuiltinFunctions.Copy:
+                if (type.ElementType() == DataType.Unknown)
+                {
+                    ReportTypeError(argument, "массив", argument.Position);
+                }
+                else
+                {
+                    node.ResultType = type;
+                }
+
+                break;
+            case BuiltinFunctions.ToStringFunction:
+                RequireNumeric(argument, argument.Position);
+                break;
         }
     }
 
@@ -204,6 +277,8 @@ public sealed class ExpressionTypePass : AbstractPass
             DataType.Int => "int",
             DataType.Float => "float",
             DataType.Bool => "bool",
+            DataType.String => "string",
+            _ when type.ElementType() != DataType.Unknown => DescribeType(type.ElementType()) + "[]",
             _ => throw new InvalidOperationException("У значения нет типа, который можно назвать в сообщении об ошибке"),
         };
     }

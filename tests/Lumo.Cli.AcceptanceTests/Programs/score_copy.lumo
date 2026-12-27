@@ -1,0 +1,16 @@
+type Scores = int[];
+
+func adjusted(scores: Scores, bonus: int) -> Scores {
+    var result: Scores = copy(scores);
+    for (var i: int = 0; i < len(result); i = i + 1) {
+        result[i] = result[i] + bonus;
+    }
+    return result;
+}
+
+func main() {
+    var scores: Scores = new Scores{7, 12, 9};
+    var updated: Scores = adjusted(scores, read_int());
+    print_int(scores[1]);
+    print_int(updated[1]);
+}

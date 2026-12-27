@@ -22,7 +22,7 @@ public sealed class ReturnPass : AbstractPass
         _function = node;
         base.Visit(node);
 
-        if (node.ReturnsValue && !node.Body.AlwaysReturns)
+        if (node.ReturnsValue && node.ReturnType != DataType.Unknown && !node.Body.AlwaysReturns)
         {
             Errors.Report($"в функции '{node.Name}' не на всех путях есть возврат значения", node.NamePosition);
         }

@@ -1,18 +1,20 @@
 namespace Lumo.Ast;
 
 /// <summary>
-/// Описание встроенной функции: допустимое число аргументов и типы. Все аргументы функции имеют один тип ParameterType,
-/// у функций без параметров он остаётся Unknown и не используется.
+/// Сигнатура встроенной функции. У min и max один тип применяется ко всем аргументам.
 /// </summary>
 public sealed record BuiltinFunctionDescriptor(
     string Name,
     int MinimumArgumentCount,
     int? MaximumArgumentCount,
     DataType ReturnType,
-    DataType ParameterType = DataType.Unknown) : IFunctionSignature
+    DataType ParameterType = DataType.Unknown,
+    params IReadOnlyList<DataType> RemainingParameterTypes) : IFunctionSignature
 {
-    // Для min и max один тип применяется ко всем аргументам. Число аргументов уже проверено.
-    public DataType GetParameterType(int index) => ParameterType;
+    public DataType GetParameterType(int index)
+    {
+        return index == 0 || RemainingParameterTypes.Count == 0 ? ParameterType : RemainingParameterTypes[index - 1];
+    }
 
     /// <summary>Проверяет, что функцию можно вызвать с указанным числом аргументов.</summary>
     public bool AcceptsArgumentCount(int count)

@@ -33,6 +33,15 @@ public static class BuiltinFunctions
     /// <summary>Наибольшее из целых чисел; принимает одно или несколько аргументов.</summary>
     public const string Max = "max";
 
+    public const string ReadString = "read_string";
+    public const string PrintString = "print_string";
+    public const string ParseInt = "parse_int";
+    public const string ParseFloat = "parse_float";
+    public const string ToStringFunction = "to_string";
+    public const string Length = "len";
+    public const string Substring = "substr";
+    public const string Copy = "copy";
+
     private static readonly IReadOnlyDictionary<string, BuiltinFunctionDescriptor> Functions =
         new Dictionary<string, BuiltinFunctionDescriptor>(StringComparer.Ordinal)
         {
@@ -43,6 +52,14 @@ public static class BuiltinFunctions
             [PrintBool] = new(PrintBool, 1, 1, DataType.Void, DataType.Bool),
             [ToFloat] = new(ToFloat, 1, 1, DataType.Float, DataType.Int),
             [ToInt] = new(ToInt, 1, 1, DataType.Int, DataType.Float),
+            [ReadString] = new(ReadString, 0, 0, DataType.String),
+            [PrintString] = new(PrintString, 1, 1, DataType.Void, DataType.String),
+            [ParseInt] = new(ParseInt, 1, 1, DataType.Int, DataType.String),
+            [ParseFloat] = new(ParseFloat, 1, 1, DataType.Float, DataType.String),
+            [ToStringFunction] = new(ToStringFunction, 1, 1, DataType.String),
+            [Length] = new(Length, 1, 1, DataType.Int),
+            [Substring] = new(Substring, 3, 3, DataType.String, DataType.String, DataType.Int, DataType.Int),
+            [Copy] = new(Copy, 1, 1, DataType.Unknown),
             [Abs] = new(Abs, 1, 1, DataType.Int, DataType.Int),
             [Min] = new(Min, 1, null, DataType.Int, DataType.Int),
             [Max] = new(Max, 1, null, DataType.Int, DataType.Int),

@@ -20,6 +20,8 @@ public static class Keywords
             ["for"] = TokenType.KeywordFor,
             ["break"] = TokenType.KeywordBreak,
             ["continue"] = TokenType.KeywordContinue,
+            ["type"] = TokenType.KeywordType,
+            ["new"] = TokenType.KeywordNew,
             ["struct"] = TokenType.KeywordStruct,
             ["true"] = TokenType.KeywordTrue,
             ["false"] = TokenType.KeywordFalse,

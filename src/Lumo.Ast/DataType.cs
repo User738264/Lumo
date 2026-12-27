@@ -17,4 +17,10 @@ public enum DataType
 
     /// <summary>Значения нет: так вызов процедуры отличается от вызова функции с результатом.</summary>
     Void,
+
+    String,
+    IntArray,
+    FloatArray,
+    BoolArray,
+    StringArray,
 }

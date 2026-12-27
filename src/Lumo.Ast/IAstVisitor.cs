@@ -5,6 +5,16 @@ public interface IAstVisitor
 {
     void Visit(ProgramNode node);
 
+    void Visit(ArrayTypeDeclaration node);
+
+    void Visit(StringLiteralExpression node);
+
+    void Visit(ArrayCreationExpression node);
+
+    void Visit(IndexExpression node);
+
+    void Visit(IndexAssignmentStatement node);
+
     void Visit(FunctionDeclaration node);
 
     void Visit(Parameter node);

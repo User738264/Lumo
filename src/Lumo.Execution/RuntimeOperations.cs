@@ -33,6 +33,7 @@ internal static class RuntimeOperations
                 DataType.Int => left.AsInt.CompareTo(right.AsInt),
                 DataType.Float => left.AsFloat.CompareTo(right.AsFloat),
                 DataType.Bool => left.AsBool.CompareTo(right.AsBool),
+                DataType.String => string.CompareOrdinal(left.AsString, right.AsString),
                 _ => throw new InvalidOperationException("Неизвестный тип операндов сравнения"),
             };
             bool result = node.Operator switch
@@ -48,9 +49,13 @@ internal static class RuntimeOperations
             return new RuntimeValue(result);
         }
 
-        return StaticTypeOf(node.Left) == DataType.Float
-            ? FloatArithmetic(node, left.AsFloat, right.AsFloat)
-            : IntArithmetic(node, left.AsInt, right.AsInt);
+        return StaticTypeOf(node.Left) switch
+        {
+            DataType.Float => FloatArithmetic(node, left.AsFloat, right.AsFloat),
+            DataType.String when node.Operator == BinaryOperator.Add => new RuntimeValue(left.AsString + right.AsString),
+            DataType.Int => IntArithmetic(node, left.AsInt, right.AsInt),
+            _ => throw new InvalidOperationException("Неизвестная операция над значениями"),
+        };
     }
 
     public static RuntimeValue ToInt(double number, SourcePosition position)

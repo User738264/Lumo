@@ -38,6 +38,12 @@ public sealed class Parser
 
     public ProgramNode ParseProgram()
     {
+        List<ArrayTypeDeclaration> types = [];
+        while (_current.Type == TokenType.KeywordType)
+        {
+            types.Add(ParseArrayTypeDeclaration());
+        }
+
         List<FunctionDeclaration> functions = [ParseFunctionDeclaration()];
         while (_current.Type == TokenType.KeywordFunc)
         {
@@ -45,7 +51,19 @@ public sealed class Parser
         }
 
         Expect(TokenType.EndOfFile);
-        return new ProgramNode(functions);
+        return new ProgramNode(functions, types);
+    }
+
+    private ArrayTypeDeclaration ParseArrayTypeDeclaration()
+    {
+        Advance();
+        Token name = Expect(TokenType.Identifier);
+        Expect(TokenType.Assign);
+        DataType element = ParseScalarType();
+        Expect(TokenType.LeftBracket);
+        Expect(TokenType.RightBracket);
+        Expect(TokenType.Semicolon);
+        return new ArrayTypeDeclaration(name.Lexeme, element, name.Position);
     }
 
     private FunctionDeclaration ParseFunctionDeclaration()
@@ -55,7 +73,7 @@ public sealed class Parser
         Expect(TokenType.LeftParen);
         List<Parameter> parameters = _current.Type == TokenType.RightParen ? [] : ParseParameterList();
         Expect(TokenType.RightParen);
-        DataType returnType = DataType.Void;
+        TypeReference returnType = DataType.Void;
         if (_current.Type == TokenType.Arrow)
         {
             Advance();
@@ -84,14 +102,26 @@ public sealed class Parser
         return new Parameter(name.Lexeme, name.Position, ParseType());
     }
 
-    private DataType ParseType()
+    private TypeReference ParseType()
+    {
+        if (_current.Type == TokenType.Identifier)
+        {
+            Token name = Advance();
+            return new TypeReference(name.Lexeme, name.Position);
+        }
+
+        return ParseScalarType();
+    }
+
+    private DataType ParseScalarType()
     {
         DataType type = _current.Type switch
         {
             TokenType.KeywordInt => DataType.Int,
             TokenType.KeywordFloat => DataType.Float,
             TokenType.KeywordBool => DataType.Bool,
-            _ => throw Error($"ожидается тип 'int', 'float' или 'bool', получено {DescribeToken(_current)}", _current),
+            TokenType.KeywordString => DataType.String,
+            _ => throw Error($"ожидается тип, получено {DescribeToken(_current)}", _current),
         };
         Advance();
         return type;
@@ -143,7 +173,7 @@ public sealed class Parser
         Advance();
         Token name = Expect(TokenType.Identifier);
         Expect(TokenType.Colon);
-        DataType type = ParseType();
+        TypeReference type = ParseType();
         Expect(TokenType.Assign);
         Expression initializer = ParseExpression();
         return new VariableDeclarationStatement(name.Lexeme, initializer, name.Position, type);
@@ -175,14 +205,17 @@ public sealed class Parser
             return new ExpressionStatement(left, start);
         }
 
-        if (left is not VariableExpression variable)
+        switch (left)
         {
-            throw Error("слева от '=' ожидается имя переменной", _current);
+            case VariableExpression variable:
+                Advance();
+                return new AssignmentStatement(variable.Name, ParseExpression(), variable.Position);
+            case IndexExpression index:
+                Advance();
+                return new IndexAssignmentStatement(index, ParseExpression());
+            default:
+                throw Error("слева от '=' ожидается имя переменной или элемент массива", _current);
         }
-
-        Advance();
-        Expression value = ParseExpression();
-        return new AssignmentStatement(variable.Name, value, variable.Position);
     }
 
     // Разбирает ветвление; ветка else — блок либо следующее ветвление (правило if_statement).
@@ -347,7 +380,7 @@ public sealed class Parser
     {
         if (_current.Type is not (TokenType.Minus or TokenType.Not))
         {
-            return ParsePrimaryExpression();
+            return ParsePostfixExpression();
         }
 
         Token operation = Advance();
@@ -359,12 +392,32 @@ public sealed class Parser
         return new UnaryExpression(unary, operand, operation.Position);
     }
 
+    private Expression ParsePostfixExpression()
+    {
+        Expression value = ParsePrimaryExpression();
+        while (_current.Type == TokenType.LeftBracket)
+        {
+            Token bracket = Advance();
+            CountOperator(bracket);
+            Expression index = ParseExpression();
+            Expect(TokenType.RightBracket);
+            value = new IndexExpression(value, index, bracket.Position);
+        }
+
+        return value;
+    }
+
     // Имя без скобок — переменная; со скобками — вызов функции.
     // Скобки нужны только для порядка разбора, поэтому в дереве для них отдельного узла нет.
     private Expression ParsePrimaryExpression()
     {
         switch (_current.Type)
         {
+            case TokenType.StringLiteral:
+                Token text = Advance();
+                return new StringLiteralExpression(text.StringValue, text.Position);
+            case TokenType.KeywordNew:
+                return ParseArrayCreation();
             case TokenType.IntLiteral:
                 Token literal = Advance();
                 return new IntLiteralExpression(literal.IntValue, literal.Position);
@@ -389,8 +442,27 @@ public sealed class Parser
                 Expect(TokenType.RightParen);
                 return inner;
             default:
-                throw Error("ожидается число, имя или выражение в скобках", _current);
+                throw Error("ожидается выражение", _current);
         }
+    }
+
+    private ArrayCreationExpression ParseArrayCreation()
+    {
+        Token keyword = Advance();
+        Token name = Expect(TokenType.Identifier);
+        TypeReference type = new(name.Lexeme, name.Position);
+        if (_current.Type == TokenType.LeftBracket)
+        {
+            Advance();
+            Expression length = ParseExpression();
+            Expect(TokenType.RightBracket);
+            return new ArrayCreationExpression(type, length, keyword.Position);
+        }
+
+        Expect(TokenType.LeftBrace);
+        List<Expression> elements = _current.Type == TokenType.RightBrace ? [] : ParseArgumentList();
+        Expect(TokenType.RightBrace);
+        return new ArrayCreationExpression(type, elements, keyword.Position);
     }
 
     private CallExpression ParseCallSuffix(Token name)
@@ -480,6 +552,8 @@ public sealed class Parser
             TokenType.RightParen => "')'",
             TokenType.LeftBrace => "'{'",
             TokenType.RightBrace => "'}'",
+            TokenType.LeftBracket => "'['",
+            TokenType.RightBracket => "']'",
             TokenType.Colon => "':'",
             TokenType.Assign => "'='",
             TokenType.Semicolon => "';'",

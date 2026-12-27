@@ -57,6 +57,30 @@ public class SemanticErrorOrderTests
                 "func f(a: int) -> int { return a; } func main() { print_int(1 + f()); }",
                 "Строка 1, столбец 65: функция f ожидает аргументов: 1"
             },
+            {
+                "type A = int[];\ntype A = float[];\nfunc main() {}",
+                "Строка 2, столбец 6: повторное объявление типа 'A'"
+            },
+            {
+                "func missing(x: Rows) {} func main() {}",
+                "Строка 1, столбец 17: неизвестный тип 'Rows'"
+            },
+            {
+                "func missing() -> Rows {} func main() {}",
+                "Строка 1, столбец 19: неизвестный тип 'Rows'"
+            },
+            {
+                "func main() { 1 + copy(123); }",
+                "Строка 1, столбец 24: ожидается массив, получено значение типа int"
+            },
+            {
+                "type Flags = bool[]; func main() { if (false) { new Flags{missing}; } }",
+                "Строка 1, столбец 59: неизвестная переменная 'missing'"
+            },
+            {
+                "type A = int[]; func main() { var a: A = new A{}; a[0][1] = 2; }",
+                "Строка 1, столбец 55: ожидается массив, получено значение типа int"
+            },
 
             // Присваивание неизвестной переменной не проверяет тип значения.
             {

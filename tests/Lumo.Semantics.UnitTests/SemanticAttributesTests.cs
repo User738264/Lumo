@@ -11,8 +11,12 @@ public class SemanticAttributesTests
     {
         return new TheoryData<string, DataType>
         {
-            // Литерал, чтение переменной и арифметические операции дают число.
             { "7", DataType.Int },
+            { "\"дом\" + to_string(n)", DataType.String },
+            { "new Weights{}", DataType.FloatArray },
+            { "copy(new Weights[1])", DataType.FloatArray },
+            { "new Weights[1][0]", DataType.Float },
+            { "len(new Weights{})", DataType.Int },
             { "n", DataType.Int },
             { "-n", DataType.Int },
             { "n * 2 + 1", DataType.Int },
@@ -71,7 +75,7 @@ public class SemanticAttributesTests
     [MemberData(nameof(ExpressionTypes))]
     public void Computes_result_type_of_expression_statement(string expression, DataType expectedType)
     {
-        string source = "func answer() -> int { return 42; } func nothing() {} func main() { var n: int = 1; " + expression + "; }";
+        string source = "type Weights = float[]; func answer() -> int { return 42; } func nothing() {} func main() { var n: int = 1; " + expression + "; }";
 
         ProgramNode program = SemanticRunner.Analyze(source);
 

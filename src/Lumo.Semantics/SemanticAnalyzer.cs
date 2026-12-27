@@ -19,6 +19,7 @@ public static class SemanticAnalyzer
 
         // Порядок важен: проходы читают атрибуты и таблицу, которые записали предыдущие.
         // Каждый проход после нарушения продолжает работу, поэтому выполняются все проходы.
+        new ArrayTypePass(errors).Run(program);
         new FunctionTablePass(functions, errors).Run(program);
         new VariablePass(errors).Run(program);
         new CallPass(functions, errors).Run(program);

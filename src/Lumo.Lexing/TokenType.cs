@@ -47,6 +47,12 @@ public enum TokenType
     /// <summary>Ключевое слово <c>continue</c>.</summary>
     KeywordContinue,
 
+    /// <summary>Объявление типа массива.</summary>
+    KeywordType,
+
+    /// <summary>Создание массива.</summary>
+    KeywordNew,
+
     /// <summary>Ключевое слово <c>struct</c>.</summary>
     KeywordStruct,
 

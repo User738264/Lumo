@@ -26,10 +26,44 @@ public abstract class AbstractPass : IAstVisitor
 
     public virtual void Visit(ProgramNode node)
     {
+        foreach (ArrayTypeDeclaration type in node.ArrayTypes)
+        {
+            type.Accept(this);
+        }
+
         foreach (FunctionDeclaration function in node.Functions)
         {
             function.Accept(this);
         }
+    }
+
+    public virtual void Visit(ArrayTypeDeclaration node)
+    {
+    }
+
+    public virtual void Visit(StringLiteralExpression node)
+    {
+    }
+
+    public virtual void Visit(ArrayCreationExpression node)
+    {
+        node.Length?.Accept(this);
+        foreach (Expression element in node.Elements)
+        {
+            element.Accept(this);
+        }
+    }
+
+    public virtual void Visit(IndexExpression node)
+    {
+        node.Array.Accept(this);
+        node.Index.Accept(this);
+    }
+
+    public virtual void Visit(IndexAssignmentStatement node)
+    {
+        node.Target.Accept(this);
+        node.Value.Accept(this);
     }
 
     public virtual void Visit(FunctionDeclaration node)

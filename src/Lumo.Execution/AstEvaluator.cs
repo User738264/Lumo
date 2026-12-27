@@ -49,6 +49,10 @@ public sealed class AstEvaluator : IAstVisitor
         CallFunction(main, [], main.NamePosition);
     }
 
+    public void Visit(ArrayTypeDeclaration node)
+    {
+    }
+
     public void Visit(FunctionDeclaration node)
     {
         ExecuteStatements(node.Body);
@@ -172,6 +176,32 @@ public sealed class AstEvaluator : IAstVisitor
 
     public void Visit(BoolLiteralExpression node) => _stack.Push(new RuntimeValue(node.Value));
 
+    public void Visit(StringLiteralExpression node) => _stack.Push(new RuntimeValue(node.Value));
+
+    public void Visit(ArrayCreationExpression node)
+    {
+        long length = node.Length is null ? node.Elements.Count : Evaluate(node.Length).AsInt;
+        RuntimeArray array = new(node.ResultType, length, node.Position);
+        for (int i = 0; i < node.Elements.Count; ++i)
+        {
+            array[i] = Evaluate(node.Elements[i]);
+        }
+
+        _stack.Push(new RuntimeValue(array));
+    }
+
+    public void Visit(IndexExpression node)
+    {
+        (RuntimeArray array, int index) = LocateElement(node);
+        _stack.Push(array[index]);
+    }
+
+    public void Visit(IndexAssignmentStatement node)
+    {
+        (RuntimeArray array, int index) = LocateElement(node.Target);
+        array[index] = Evaluate(node.Value);
+    }
+
     public void Visit(UnaryExpression node)
     {
         _stack.Push(RuntimeOperations.Unary(node, Evaluate(node.Operand)));
@@ -217,15 +247,52 @@ public sealed class AstEvaluator : IAstVisitor
         }
     }
 
+    private (RuntimeArray Array, int Index) LocateElement(IndexExpression target)
+    {
+        RuntimeArray array = Evaluate(target.Array).AsArray;
+        int index = array.CheckIndex(Evaluate(target.Index).AsInt, target.Position);
+        return (array, index);
+    }
+
     private void CallBuiltin(string name, RuntimeValue[] arguments, SourcePosition position)
     {
         switch (name)
         {
             case BuiltinFunctions.ReadInt:
-                _stack.Push(new RuntimeValue(ReadInt(position)));
+                _stack.Push(new RuntimeValue(ParseInt(ReadInputLine(position), position)));
                 break;
             case BuiltinFunctions.ReadFloat:
-                _stack.Push(new RuntimeValue(ReadFloat(position)));
+                _stack.Push(new RuntimeValue(ParseFloat(ReadInputLine(position), position)));
+                break;
+            case BuiltinFunctions.ReadString:
+                _stack.Push(new RuntimeValue(ReadInputLine(position)));
+                break;
+            case BuiltinFunctions.PrintString:
+                _environment.Write(arguments[0].AsString);
+                break;
+            case BuiltinFunctions.ParseInt:
+                _stack.Push(new RuntimeValue(ParseInt(arguments[0].AsString, position)));
+                break;
+            case BuiltinFunctions.ParseFloat:
+                _stack.Push(new RuntimeValue(ParseFloat(arguments[0].AsString, position)));
+                break;
+            case BuiltinFunctions.ToStringFunction:
+                string text = arguments[0].Type == DataType.Int
+                    ? arguments[0].AsInt.ToString(CultureInfo.InvariantCulture)
+                    : FloatFormatter.Format(arguments[0].AsFloat);
+                _stack.Push(new RuntimeValue(text));
+                break;
+            case BuiltinFunctions.Length:
+                int length = arguments[0].Type == DataType.String
+                    ? StringOperations.Length(arguments[0].AsString)
+                    : arguments[0].AsArray.Length;
+                _stack.Push(new RuntimeValue(length));
+                break;
+            case BuiltinFunctions.Substring:
+                _stack.Push(new RuntimeValue(StringOperations.Substring(arguments[0].AsString, arguments[1].AsInt, arguments[2].AsInt, position)));
+                break;
+            case BuiltinFunctions.Copy:
+                _stack.Push(new RuntimeValue(arguments[0].AsArray.Copy(position)));
                 break;
             case BuiltinFunctions.PrintInt:
                 _environment.Write(string.Create(CultureInfo.InvariantCulture, $"{arguments[0].AsInt}\n"));
@@ -344,13 +411,12 @@ public sealed class AstEvaluator : IAstVisitor
 
     private string ReadInputLine(SourcePosition position)
     {
-        string? line = _environment.ReadLine();
-        return line?.Trim(' ', '\t') ?? throw Error("поток ввода исчерпан", position);
+        return _environment.ReadLine() ?? throw Error("поток ввода исчерпан", position);
     }
 
-    private long ReadInt(SourcePosition position)
+    private static long ParseInt(string input, SourcePosition position)
     {
-        string text = ReadInputLine(position);
+        string text = input.Trim(' ', '\t');
         string digits = text.StartsWith('+') || text.StartsWith('-') ? text[1..] : text;
         if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
         {
@@ -366,9 +432,9 @@ public sealed class AstEvaluator : IAstVisitor
         return value;
     }
 
-    private double ReadFloat(SourcePosition position)
+    private static double ParseFloat(string input, SourcePosition position)
     {
-        string text = ReadInputLine(position);
+        string text = input.Trim(' ', '\t');
         const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
         if (text.Contains('\0') || !double.TryParse(text, styles, CultureInfo.InvariantCulture, out double value) || !double.IsFinite(value))
         {
