@@ -90,7 +90,11 @@ dotnet run --project src/Lumo.Cli -- tests/Lumo.Cli.AcceptanceTests/Programs/mea
 ```bash
 dotnet run --project src/Lumo.Cli -- tests/Lumo.Cli.AcceptanceTests/Programs/word_parts.lumo
 dotnet run --project src/Lumo.Cli -- tests/Lumo.Cli.AcceptanceTests/Programs/score_copy.lumo
+dotnet run --project src/Lumo.Cli -- tests/Lumo.Cli.AcceptanceTests/Programs/sieve_of_eratosthenes.lumo
 ```
+
+Программа `sieve_of_eratosthenes.lumo` читает число `N` и решетом Эратосфена находит все простые числа от 2 до `N`,
+просеивая только до квадратного корня из `N`. Числа выводятся по одному в строке.
 
 ## Анализ покрытия кода тестами
 

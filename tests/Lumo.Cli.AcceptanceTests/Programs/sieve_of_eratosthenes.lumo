@@ -1,0 +1,30 @@
+// Решето Эратосфена: читает натуральное число N и печатает все простые числа от 2 до N включительно.
+type Flags = bool[];
+
+// Возвращает массив, в котором для чисел от 2 до limit значение false означает, что число простое.
+func sieve(limit: int) -> Flags {
+    var composite: Flags = new Flags[limit + 1];
+
+    // Просеивать достаточно до квадратного корня из limit: у составного числа есть делитель не больше корня.
+    for (var i: int = 2; i * i <= limit; i = i + 1) {
+        if (!composite[i]) {
+            // Меньшие кратные числа i уже вычеркнуты меньшими простыми.
+            for (var multiple: int = i * i; multiple <= limit; multiple = multiple + i) {
+                composite[multiple] = true;
+            }
+        }
+    }
+
+    return composite;
+}
+
+func main() {
+    var limit: int = read_int();
+    var composite: Flags = sieve(limit);
+
+    for (var number: int = 2; number <= limit; number = number + 1) {
+        if (!composite[number]) {
+            print_int(number);
+        }
+    }
+}
