@@ -108,24 +108,42 @@ public class StringAndArrayTests
 
     // Интерпретатор запускается отдельным процессом с кучей в 256 МБ, чтобы тесту не требовались гигабайты памяти.
     [Fact]
-    public void Reports_runtime_error_when_string_does_not_fit_in_memory()
+    public async Task Reports_runtime_error_when_string_does_not_fit_in_memory()
     {
         string path = Path.GetTempFileName();
-        File.WriteAllText(path, "func main() { var s: string = \"a\"; while (true) { s = s + s; } }");
-        ProcessStartInfo start = new("dotnet", [Path.Combine(AppContext.BaseDirectory, "lumo.dll"), path])
+        try
         {
-            RedirectStandardError = true,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
-        start.Environment["DOTNET_GCHeapHardLimit"] = "0x10000000";
+            File.WriteAllText(path, "func main() { var s: string = \"a\"; while (true) { s = s + s; } }");
+            ProcessStartInfo start = new("dotnet", [Path.Combine(AppContext.BaseDirectory, "lumo.dll"), path])
+            {
+                RedirectStandardError = true,
+                StandardErrorEncoding = Encoding.UTF8,
+            };
+            start.Environment["DOTNET_GCHeapHardLimit"] = "0x10000000";
+            using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(1));
+            using Process process = Process.Start(start)!;
+            try
+            {
+                string error = await process.StandardError.ReadToEndAsync(timeout.Token);
+                await process.WaitForExitAsync(timeout.Token);
 
-        using Process process = Process.Start(start)!;
-        string error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        File.Delete(path);
-
-        Assert.Equal(1, process.ExitCode);
-        Assert.Contains("недостаточно памяти для строки", error);
+                Assert.Equal(1, process.ExitCode);
+                Assert.Contains("недостаточно памяти для строки", error);
+            }
+            finally
+            {
+                // При превышении времени ожидания процесс ещё работает и держит файл программы.
+                if (!process.HasExited)
+                {
+                    process.Kill();
+                    process.WaitForExit();
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     public static TheoryData<string, string> InvalidExpressions()
@@ -145,7 +163,8 @@ public class StringAndArrayTests
             { "new Flags[2.0];", "ожидается значение типа int" },
             { "new Numbers{1}[false];", "ожидается значение типа int" },
             { "new Names[1][0] = 7;", "ожидается значение типа string" },
-            { "print_bool(new Flags{} == new Flags{});", "ожидается числовое значение" },
+            { "print_bool(new Flags{} == new Flags{});", "массивы нельзя сравнивать" },
+            { "print_bool(new Numbers{1} != new Numbers{1});", "массивы нельзя сравнивать" },
             { "new Flags[1][0][0];", "ожидается массив" },
             { "new Absent{};", "неизвестный тип 'Absent'" },
             { "var a: Absent = new Numbers{};", "неизвестный тип 'Absent'" },

@@ -643,4 +643,7 @@ func main() {
   и [квадратный корень методом Ньютона](../tests/Lumo.Cli.AcceptanceTests/Programs/integer_sqrt.lumo);
 - [`break` и `continue`](../tests/Lumo.Cli.AcceptanceTests/Programs/break_and_continue.lumo),
   [проверка високосного года с результатом `bool`](../tests/Lumo.Cli.AcceptanceTests/Programs/leap_year.lumo)
-  и [среднее арифметическое вещественных чисел](../tests/Lumo.Cli.AcceptanceTests/Programs/mean.lumo).
+  и [среднее арифметическое вещественных чисел](../tests/Lumo.Cli.AcceptanceTests/Programs/mean.lumo);
+- [решето Эратосфена](../tests/Lumo.Cli.AcceptanceTests/Programs/sieve_of_eratosthenes.lumo),
+  [операции со строками](../tests/Lumo.Cli.AcceptanceTests/Programs/word_parts.lumo)
+  и [копирование массива](../tests/Lumo.Cli.AcceptanceTests/Programs/score_copy.lumo).

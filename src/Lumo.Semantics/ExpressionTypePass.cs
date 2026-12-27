@@ -166,6 +166,10 @@ public sealed class ExpressionTypePass : AbstractPass
             case BinaryOperator.Add when operandType == DataType.String:
             case BinaryOperator.Equal or BinaryOperator.NotEqual when operandType is DataType.Bool or DataType.String:
                 break;
+            case BinaryOperator.Equal or BinaryOperator.NotEqual when operandType.ElementType() != DataType.Unknown:
+                Errors.Report("массивы нельзя сравнивать", node.Position);
+                operandType = DataType.Unknown;
+                break;
             default:
                 RequireNumeric(node.Left, node.Position);
                 operandType = IsNumeric(operandType) ? operandType : DataType.Unknown;

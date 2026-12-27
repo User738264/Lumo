@@ -18,9 +18,18 @@ public enum DataType
     /// <summary>Значения нет: так вызов процедуры отличается от вызова функции с результатом.</summary>
     Void,
 
+    /// <summary>Неизменяемая строка.</summary>
     String,
+
+    /// <summary>Одномерный массив целых чисел.</summary>
     IntArray,
+
+    /// <summary>Одномерный массив чисел с плавающей точкой.</summary>
     FloatArray,
+
+    /// <summary>Одномерный массив логических значений.</summary>
     BoolArray,
+
+    /// <summary>Одномерный массив строк.</summary>
     StringArray,
 }
